@@ -168,6 +168,10 @@ namespace ConcreteSalesRadar.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<string>("Categoria")
+                        .HasMaxLength(60)
+                        .HasColumnType("character varying(60)");
+
                     b.Property<string>("ClaveExterna")
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");

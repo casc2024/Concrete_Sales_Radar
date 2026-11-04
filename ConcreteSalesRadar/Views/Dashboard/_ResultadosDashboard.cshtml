@@ -19,13 +19,20 @@
 <!-- Pipeline -->
 <div class="grid2">
     <div class="card">
-        <h3 class="card-title">@L["Dash_PipelineType"]</h3>
-        @if (Model.PorTipo.Any())
+        <h3 class="card-title">@L["Dash_PipelineCategory"]</h3>
+        @if (Model.PorCategoria.Any())
         {
-            foreach (var t in Model.PorTipo)
+            foreach (var c in Model.PorCategoria)
             {
-                <p style="margin:6px 0"><b>@t.Tipo</b> <span class="muted">(@t.Cantidad)</span></p>
+                <p style="margin:6px 0"><b>@c.Categoria</b> <span class="muted">(@c.Cantidad)</span></p>
             }
+            <details style="margin-top:12px">
+                <summary class="muted">@L["Dash_PipelineType"]</summary>
+                @foreach (var t in Model.PorTipo)
+                {
+                    <p style="margin:6px 0"><b>@t.Tipo</b> <span class="muted">(@t.Cantidad)</span></p>
+                }
+            </details>
         }
         else
         {
@@ -147,7 +154,7 @@
                         @if (Model.Ver("telefonoEmpresa")) { <td>@if (!string.IsNullOrWhiteSpace(p.TelefonoEmpresa)) { <a href="tel:@p.TelefonoEmpresa">@p.TelefonoEmpresa</a> } else { <text>-</text> }</td> }
                         <td><b>@p.NumeroVistas</b></td>
                         <td class="actions-cell">
-                            <a class="btn btn-primary btn-sm" asp-action="Detalle" asp-route-id="@p.Id">Ver</a>
+                            <a class="btn btn-primary btn-sm" asp-action="Detalle" asp-route-id="@p.Id">@L["Dash_ViewBtn"]</a>
                         </td>
                     </tr>
                 }

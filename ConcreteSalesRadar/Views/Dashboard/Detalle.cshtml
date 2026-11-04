@@ -1,9 +1,11 @@
 @using ConcreteSalesRadar.Helpers
+@using ConcreteSalesRadar.Models.Entities
 @model ProyectoDetalleViewModel
 @{
     var p = Model.Proyecto;
     ViewData["Title"] = p.NombreProyecto;
     var age = Formato.Antiguedad(p.FechaInicio);
+    var verificado = EstadosVerificacion.EsVerificadoOficial(p.EstadoVerificacion);
     string AgeLabel(int? m) => m is null ? L["Age_NA"].Value
         : m < 0 ? L["Age_Upcoming"].Value
         : $"{m} {(m == 1 ? L["Age_Month"].Value : L["Age_Months"].Value)}";
@@ -13,53 +15,90 @@
     <div class="container-xl">
         <a class="btn btn-ghost btn-sm" asp-action="Index">‹ @L["Btn_Cancel"]</a>
 
-        <h1 class="page-title" style="margin-top:12px">@p.NombreProyecto</h1>
+        <section class="det-hero">
+            <div>
+                <h1 class="page-title">@p.NombreProyecto</h1>
+                <p class="det-sub">
+                    @if (Model.Ver("direccion")) { <span>@(p.Direccion ?? "-")</span> }
+                    @if (Model.Ver("tipo")) { <span>@(p.Tipo ?? "-")</span> }
+                </p>
+            </div>
+            <div class="det-badges">
+                @if (Model.Ver("antiguedad")) { <span class="badge @age.Clase">@AgeLabel(age.Meses)</span> }
+                @if (Model.Ver("prioridad")) { <span class="badge @Formato.Calor(p.Prioridad)">@p.Prioridad / 100</span> }
+            </div>
+        </section>
 
-        <div class="card" style="max-width:820px">
-            <table class="data">
-                <tbody>
-                    @if (Model.Ver("direccion")) { <tr><th style="width:230px">@L["Col_Address"]</th><td>@(p.Direccion ?? "-")</td></tr> }
-                    @if (Model.Ver("tipo")) { <tr><th>@L["Col_Type"]</th><td>@(p.Tipo ?? "-")</td></tr> }
-                    @if (Model.Ver("antiguedad")) { <tr><th>@L["Col_Age"]</th><td><span class="badge @age.Clase">@AgeLabel(age.Meses)</span></td></tr> }
-                    @if (Model.Ver("presupuesto")) { <tr><th>@L["Col_Budget"]</th><td>@Formato.Dinero(p.Presupuesto)</td></tr> }
-                    @if (Model.Ver("yardas"))
-                    {
-                        <tr>
-                            <th>@L["Col_Yards"]</th>
-                            <td><b>@Formato.Numero(p.Yardas)</b> yd³ <span class="muted">· @(p.YardasReportadas ? "reportadas" : "estimadas")</span></td>
-                        </tr>
-                    }
-                    @if (Model.Ver("empresa")) { <tr><th>@L["Col_ContactCompany"]</th><td>@(p.EmpresaContacto ?? "-")</td></tr> }
-                    @if (Model.Ver("nombre")) { <tr><th>@L["Col_Name"]</th><td>@(p.NombreContacto ?? "-")</td></tr> }
+        <div class="det-kpis">
+            @if (Model.Ver("presupuesto"))
+            {
+                <div class="kpi"><strong>@Formato.Dinero(p.Presupuesto)</strong><span>@L["Col_Budget"]</span></div>
+            }
+            @if (Model.Ver("yardas"))
+            {
+                <div class="kpi">
+                    <strong>@Formato.Numero(p.Yardas)<small>yd³</small></strong>
+                    <span>@L["Col_Yards"] · @(p.YardasReportadas ? L["Det_YardsReported"].Value : L["Det_YardsEstimated"].Value)</span>
+                </div>
+            }
+            @if (Model.Ver("prioridad"))
+            {
+                <div class="kpi"><strong>@p.Prioridad<small>/ 100</small></strong><span>@L["Col_Priority"]</span></div>
+            }
+            <div class="kpi"><strong>@p.ConfidenceScore<small>/ 100</small></strong><span>@L["Det_Confidence"]</span></div>
+        </div>
+
+        <div class="det-cols">
+            <div class="card">
+                <h3 class="card-title">@L["Det_Project"]</h3>
+                <dl class="det-list">
+                    @if (Model.Ver("direccion")) { <div class="det-row"><dt>@L["Col_Address"]</dt><dd>@(p.Direccion ?? "-")</dd></div> }
+                    @if (Model.Ver("tipo")) { <div class="det-row"><dt>@L["Col_Type"]</dt><dd>@(p.Tipo ?? "-")</dd></div> }
+                    @if (Model.Ver("fuente")) { <div class="det-row"><dt>@L["Col_Source"]</dt><dd>@(p.Fuente ?? "-")</dd></div> }
+                </dl>
+            </div>
+
+            <div class="card">
+                <h3 class="card-title">@L["Det_Contact"]</h3>
+                <dl class="det-list">
+                    @if (Model.Ver("empresa")) { <div class="det-row"><dt>@L["Col_ContactCompany"]</dt><dd>@(p.EmpresaContacto ?? "-")</dd></div> }
+                    @if (Model.Ver("nombre")) { <div class="det-row"><dt>@L["Col_Name"]</dt><dd>@(p.NombreContacto ?? "-")</dd></div> }
                     @if (Model.Ver("email"))
                     {
-                        <tr><th>@L["Col_Email"]</th><td>@if (!string.IsNullOrWhiteSpace(p.Email)) { <a href="mailto:@p.Email">@p.Email</a> } else { <text>-</text> }</td></tr>
+                        <div class="det-row"><dt>@L["Col_Email"]</dt><dd>@if (!string.IsNullOrWhiteSpace(p.Email)) { <a href="mailto:@p.Email">@p.Email</a> } else { <text>-</text> }</dd></div>
                     }
                     @if (Model.Ver("telefono"))
                     {
-                        <tr><th>@L["Col_PhoneDirect"]</th><td>@if (!string.IsNullOrWhiteSpace(p.Telefono)) { <a href="tel:@p.Telefono">@p.Telefono</a> } else { <text>-</text> }</td></tr>
+                        <div class="det-row"><dt>@L["Col_PhoneDirect"]</dt><dd>@if (!string.IsNullOrWhiteSpace(p.Telefono)) { <a href="tel:@p.Telefono">@p.Telefono</a> } else { <text>-</text> }</dd></div>
                     }
                     @if (Model.Ver("telefonoEmpresa"))
                     {
-                        <tr><th>@L["Col_PhoneCompany"]</th><td>@if (!string.IsNullOrWhiteSpace(p.TelefonoEmpresa)) { <a href="tel:@p.TelefonoEmpresa">@p.TelefonoEmpresa</a> } else { <text>-</text> }</td></tr>
+                        <div class="det-row"><dt>@L["Col_PhoneCompany"]</dt><dd>@if (!string.IsNullOrWhiteSpace(p.TelefonoEmpresa)) { <a href="tel:@p.TelefonoEmpresa">@p.TelefonoEmpresa</a> } else { <text>-</text> }</dd></div>
                     }
-                    @if (Model.Ver("prioridad")) { <tr><th>@L["Col_Priority"]</th><td><span class="badge @Formato.Calor(p.Prioridad)">@p.Prioridad / 100</span></td></tr> }
-                    @if (!string.IsNullOrWhiteSpace(p.Nota)) { <tr><th>Nota</th><td>@p.Nota</td></tr> }
-
-                    <tr><th>Estado de verificación</th><td>@p.EstadoVerificacion</td></tr>
-                    <tr><th>Confidence Score</th><td><b>@p.ConfidenceScore</b> / 100</td></tr>
-                    <tr><th>Última verificación</th><td>@p.UltimaVerificacion.ToString("dd/MM/yyyy")</td></tr>
-                    @if (Model.Ver("fuente")) { <tr><th>@L["Col_Source"]</th><td>@p.Fuente</td></tr> }
-                    <tr><th>Vistas</th><td><b>@p.NumeroVistas</b></td></tr>
-                </tbody>
-            </table>
+                </dl>
+            </div>
         </div>
 
-        <p class="muted" style="max-width:820px;margin-top:14px;font-size:.85rem">
-            Concrete Sales Radar provides construction intelligence and sales leads compiled from
-            public and licensed third-party sources. Project status, budgets, contacts, schedules,
-            and concrete volume estimates may change and should be independently verified before
-            bidding or committing resources.
-        </p>
+        @if (!string.IsNullOrWhiteSpace(p.Nota))
+        {
+            <div class="card">
+                <h3 class="card-title">@L["Det_Note"]</h3>
+                <p class="det-note">@p.Nota</p>
+            </div>
+        }
+
+        <div class="card">
+            <h3 class="card-title">@L["Det_Verification"]</h3>
+            <dl class="det-list">
+                <div class="det-row">
+                    <dt>@L["Det_Status"]</dt>
+                    <dd><span class="badge @(verificado ? "hot" : "cold")">@p.EstadoVerificacion</span></dd>
+                </div>
+                <div class="det-row"><dt>@L["Det_LastVerified"]</dt><dd>@p.UltimaVerificacion.ToString("dd/MM/yyyy")</dd></div>
+                <div class="det-row"><dt>@L["Det_Views"]</dt><dd><b>@p.NumeroVistas</b></dd></div>
+            </dl>
+        </div>
+
+        <p class="det-disclaimer">@L["Det_Disclaimer"]</p>
     </div>
 </div>

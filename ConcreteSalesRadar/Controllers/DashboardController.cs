@@ -36,6 +36,9 @@ public class DashboardController : Controller
         filtro.PorTipo = lista.GroupBy(p => p.Tipo ?? "-")
             .Select(g => (Tipo: g.Key, Cantidad: g.Count()))
             .OrderByDescending(x => x.Cantidad).ToList();
+        filtro.PorCategoria = lista.GroupBy(p => p.Categoria ?? CategoriaObra.SinClasificar)
+            .Select(g => (Categoria: g.Key, Cantidad: g.Count()))
+            .OrderByDescending(x => x.Cantidad).ToList();
         filtro.PrioridadAlta = lista.Count(p => p.Prioridad >= 75);
         filtro.PrioridadMedia = lista.Count(p => p.Prioridad is >= 50 and < 75);
         filtro.PrioridadBaja = lista.Count(p => p.Prioridad < 50);

@@ -348,6 +348,45 @@
   <data name="Dash_PipelineType" xml:space="preserve">
     <value>Pipeline por tipo de obra</value>
   </data>
+  <data name="Dash_PipelineCategory" xml:space="preserve">
+    <value>Pipeline por categoria de obra</value>
+  </data>
+  <data name="Det_Project" xml:space="preserve">
+    <value>Projeto</value>
+  </data>
+  <data name="Det_Contact" xml:space="preserve">
+    <value>Contato</value>
+  </data>
+  <data name="Det_Note" xml:space="preserve">
+    <value>Observações</value>
+  </data>
+  <data name="Det_Verification" xml:space="preserve">
+    <value>Verificação</value>
+  </data>
+  <data name="Det_Status" xml:space="preserve">
+    <value>Situação</value>
+  </data>
+  <data name="Det_LastVerified" xml:space="preserve">
+    <value>Última verificação</value>
+  </data>
+  <data name="Det_Views" xml:space="preserve">
+    <value>Visualizações</value>
+  </data>
+  <data name="Det_Confidence" xml:space="preserve">
+    <value>Score de confiança</value>
+  </data>
+  <data name="Det_YardsReported" xml:space="preserve">
+    <value>informadas</value>
+  </data>
+  <data name="Det_YardsEstimated" xml:space="preserve">
+    <value>estimadas</value>
+  </data>
+  <data name="Det_Disclaimer" xml:space="preserve">
+    <value>A Concrete Sales Radar fornece inteligência de construção e leads de vendas compilados de fontes públicas e de terceiros licenciados. Status do projeto, orçamentos, contatos, cronogramas e estimativas de volume de concreto podem mudar e devem ser verificados de forma independente antes de licitar ou comprometer recursos.</value>
+  </data>
+  <data name="Dash_ViewBtn" xml:space="preserve">
+    <value>Ver</value>
+  </data>
   <data name="Dash_NoData" xml:space="preserve">
     <value>Sem dados</value>
   </data>

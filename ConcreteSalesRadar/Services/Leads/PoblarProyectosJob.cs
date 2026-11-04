@@ -117,6 +117,7 @@ public class PoblarProyectosJob
                 Direccion = Cortar(lead.Direccion, 250),
                 NombreProyecto = Cortar(lead.NombreProyecto, 200) ?? string.Empty,
                 Tipo = Cortar(lead.Tipo, 50),
+                Categoria = CategoriaObra.Clasificar(lead.Tipo, lead.NombreProyecto, lead.Nota),
                 FechaInicio = lead.FechaInicio.HasValue
                     ? DateTime.SpecifyKind(lead.FechaInicio.Value, DateTimeKind.Unspecified)
                     : null,

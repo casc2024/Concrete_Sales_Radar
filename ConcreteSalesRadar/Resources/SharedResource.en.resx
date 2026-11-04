@@ -348,6 +348,45 @@
   <data name="Dash_PipelineType" xml:space="preserve">
     <value>Pipeline by project type</value>
   </data>
+  <data name="Dash_PipelineCategory" xml:space="preserve">
+    <value>Pipeline by category</value>
+  </data>
+  <data name="Det_Project" xml:space="preserve">
+    <value>Project</value>
+  </data>
+  <data name="Det_Contact" xml:space="preserve">
+    <value>Contact</value>
+  </data>
+  <data name="Det_Note" xml:space="preserve">
+    <value>Notes</value>
+  </data>
+  <data name="Det_Verification" xml:space="preserve">
+    <value>Verification</value>
+  </data>
+  <data name="Det_Status" xml:space="preserve">
+    <value>Status</value>
+  </data>
+  <data name="Det_LastVerified" xml:space="preserve">
+    <value>Last verified</value>
+  </data>
+  <data name="Det_Views" xml:space="preserve">
+    <value>Views</value>
+  </data>
+  <data name="Det_Confidence" xml:space="preserve">
+    <value>Confidence score</value>
+  </data>
+  <data name="Det_YardsReported" xml:space="preserve">
+    <value>reported</value>
+  </data>
+  <data name="Det_YardsEstimated" xml:space="preserve">
+    <value>estimated</value>
+  </data>
+  <data name="Det_Disclaimer" xml:space="preserve">
+    <value>Concrete Sales Radar provides construction intelligence and sales leads compiled from public and licensed third-party sources. Project status, budgets, contacts, schedules, and concrete volume estimates may change and should be independently verified before bidding or committing resources.</value>
+  </data>
+  <data name="Dash_ViewBtn" xml:space="preserve">
+    <value>View</value>
+  </data>
   <data name="Dash_NoData" xml:space="preserve">
     <value>No data</value>
   </data>

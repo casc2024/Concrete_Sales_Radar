@@ -37,6 +37,7 @@ public class DashboardViewModel
 
     // Agregados
     public List<(string Tipo, int Cantidad)> PorTipo { get; set; } = new();
+    public List<(string Categoria, int Cantidad)> PorCategoria { get; set; } = new();
     public int PrioridadAlta { get; set; }
     public int PrioridadMedia { get; set; }
     public int PrioridadBaja { get; set; }

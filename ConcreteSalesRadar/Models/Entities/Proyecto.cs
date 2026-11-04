@@ -20,6 +20,10 @@ public class Proyecto
     [StringLength(50)]
     public string? Tipo { get; set; }
 
+    /// <summary>Categoría de obra en inglés (ver <see cref="CategoriaObra"/>), derivada del tipo.</summary>
+    [StringLength(60)]
+    public string? Categoria { get; set; }
+
     public DateTime? FechaInicio { get; set; }
 
     public decimal Presupuesto { get; set; }

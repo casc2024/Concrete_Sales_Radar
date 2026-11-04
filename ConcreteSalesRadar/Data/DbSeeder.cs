@@ -22,6 +22,22 @@ public static class DbSeeder
         await SeedAdminAsync(db, config);
         await SeedUsuarioCascAsync(db);
         await SeedProyectosAsync(db);
+        await RellenarCategoriasAsync(db);
+    }
+
+    /// <summary>
+    /// Asigna la categoría de obra a los proyectos que aún no la tienen (los creados antes de
+    /// existir la columna). Es idempotente: en el arranque siguiente no encuentra pendientes.
+    /// </summary>
+    private static async Task RellenarCategoriasAsync(AppDbContext db)
+    {
+        var pendientes = await db.Proyectos.Where(p => p.Categoria == null).ToListAsync();
+        if (pendientes.Count == 0) return;
+
+        foreach (var proyecto in pendientes)
+            proyecto.Categoria = CategoriaObra.Clasificar(proyecto.Tipo, proyecto.NombreProyecto, proyecto.Nota);
+
+        await db.SaveChangesAsync();
     }
 
     /// <summary>
