@@ -15,7 +15,8 @@ public static class CategoriasLeads
     {
         "FOUNDATION", "PAVING", "DRIVEWAY", "SIDEWALK", "NEW CONSTRUCTION", "NEW BUILDING",
         "COMMERCIAL NEW", "INDUSTRIAL NEW", "MULTIFAMILY NEW", "SINGLE FAMILY NEW",
-        "WAREHOUSE", "DATA CENTER", "PARKING LOT", "GRADING", "ADDITION", "POOL"
+        "WAREHOUSE", "DATA CENTER", "PARKING LOT", "GRADING", "ADDITION", "POOL",
+        "RETAINING WALL", "CONCRETE STRUCTURE"
     };
 
     /// <summary>Un patrón regex por categoría; cubre variantes comunes de redacción de permisos.</summary>
@@ -41,6 +42,10 @@ public static class CategoriasLeads
         ["GRADING"] = Rx(@"\bgrading\b|\bsite\s+grading\b"),
         ["ADDITION"] = Rx(@"\badditions?\b"),
         ["POOL"] = Rx(@"\bpools?\b|\bswimming\s+pools?\b"),
+        ["RETAINING WALL"] = Rx(@"\bretaining\s+walls?\b"),
+        // Captura entregas de concreto que no dicen "new": estructuras/losas de concreto,
+        // premezclado, tilt-up y vertidos de clima frío (invierno). Cubre "estructuras comerciales".
+        ["CONCRETE STRUCTURE"] = Rx(@"\bconcrete\s+(structure|building|slab|pour|work|paving|pavement|wall|deck)s?\b|\bready[\s-]?mix\b|\btilt[\s-]?up\b|\bcold[\s-]?weather\s+concrete\b"),
     };
 
     private static Regex Rx(string patron) => new(patron, RegexOptions.IgnoreCase | RegexOptions.Compiled);

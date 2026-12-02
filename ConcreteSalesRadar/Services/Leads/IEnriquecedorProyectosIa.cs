@@ -14,6 +14,8 @@ public class ProyectoLead
     public decimal Presupuesto { get; set; }
     public int Yardas { get; set; }
     public string? EmpresaContacto { get; set; }
+    /// <summary>Contratista general o subcontratista a cargo de la obra (quien compra el concreto).</summary>
+    public string? Contratista { get; set; }
     public string? NombreContacto { get; set; }
     public string? Email { get; set; }
     public string? Telefono { get; set; }

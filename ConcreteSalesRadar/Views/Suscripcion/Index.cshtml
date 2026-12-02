@@ -2,99 +2,126 @@
 @{
     ViewData["Title"] = L["Sub_Title"].Value;
     var u = Model.Usuario;
+    var plan = u.Membresia;
 }
 
 <div class="app-main">
     <div class="container-xl">
-        <h1 class="page-title">@L["Sub_Title"]</h1>
-        <p class="page-sub">@L["Sub_Sub"]</p>
+        <div class="rk-head">
+            <div>
+                <div class="rk-kicker">💳 @L["Sub_Kicker"]</div>
+                <h1 class="page-title rk-title">@L["Sub_Title"]</h1>
+                <p class="page-sub">@L["Sub_Sub"]</p>
+            </div>
+            <span class="rk-status @(Model.StripeConfigurado ? "on" : "off")">
+                ● @L["Sub_StripeConn"]: @(Model.StripeConfigurado ? L["Pay_Connected"] : L["Pay_NotConfigured"])
+            </span>
+        </div>
 
-        @if (TempData["Exito"] != null)
-        {
-            <div class="alert alert-success">@TempData["Exito"]</div>
-        }
-        @if (TempData["Info"] != null)
-        {
-            <div class="alert alert-info">@TempData["Info"]</div>
-        }
-        @if (TempData["Error"] != null)
-        {
-            <div class="alert alert-error">@TempData["Error"]</div>
-        }
-        @if (!Model.StripeConfigurado)
-        {
-            <div class="code-dev">@L["Sub_NotConfigured"]</div>
-        }
+        @if (TempData["Exito"] != null)   { <div class="alert alert-success">@TempData["Exito"]</div> }
+        @if (TempData["Info"] != null)    { <div class="alert alert-info">@TempData["Info"]</div> }
+        @if (TempData["Error"] != null)   { <div class="alert alert-error">@TempData["Error"]</div> }
+        @if (!Model.StripeConfigurado)    { <div class="code-dev">@L["Sub_NotConfigured"]</div> }
 
-        <!-- Plan actual -->
-        <div class="card">
-            <h3 class="card-title">@L["Sub_CurrentPlan"]</h3>
-            @if (u.MembresiaId != null)
+        <!-- Plan activo -->
+        <div class="rk-plan">
+            @if (u.MembresiaId != null && plan != null)
             {
-                <p style="margin:4px 0;font-size:18px"><b>@(u.Membresia?.Nombre)</b></p>
-                <p style="margin:6px 0">
-                    @if (u.MembresiaPagada)
-                    {
-                        <span class="pill on">@L["Sub_Paid"]</span>
-                        @if (u.MembresiaFin != null)
+                <div class="rk-plan-grid">
+                    <div>
+                        <div class="rk-plan-kick">@L["Sub_CurrentPlan"]</div>
+                        <div class="rk-plan-name">
+                            @plan.Nombre
+                            @if (u.MembresiaPagada)
+                            {
+                                <span class="rk-status on" style="font-size:11px;vertical-align:middle">● @L["Sub_Paid"]</span>
+                            }
+                            else
+                            {
+                                <span class="rk-status off" style="font-size:11px;vertical-align:middle">⚠ @L["Sub_Pending"]</span>
+                            }
+                        </div>
+                        @if (!string.IsNullOrWhiteSpace(plan.Descripcion))
                         {
-                            <span class="muted" style="margin-left:8px">@string.Format(L["Sub_ValidUntil"].Value, u.MembresiaFin.Value.ToString("yyyy-MM-dd"))</span>
+                            <p class="rk-plan-desc">@plan.Descripcion</p>
                         }
-                    }
-                    else
-                    {
-                        <span class="pill off">@L["Sub_Pending"]</span>
-                    }
-                </p>
+                    </div>
 
-                @if (!string.IsNullOrEmpty(u.StripeSubscriptionId) && u.MembresiaPagada)
+                    <div class="rk-tiles">
+                        <div class="rk-tile"><span>@L["Sub_Users"]</span><strong>@plan.MaxUsuarios</strong></div>
+                        <div class="rk-tile"><span>@L["Sub_Expires"]</span><strong>@(u.MembresiaFin?.ToString("dd/MM/yy") ?? "—")</strong></div>
+                        @if (u.MembresiaInicio.HasValue)
+                        {
+                            <div class="rk-tile"><span>@L["AdmU_Acquired"]</span><strong>@u.MembresiaInicio.Value.ToString("dd/MM/yy")</strong></div>
+                        }
+                    </div>
+
+                    <div class="rk-plan-actions">
+                        @if (!u.MembresiaPagada && plan.PrecioMensual > 0)
+                        {
+                            <form asp-action="Checkout" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="membresiaId" value="@plan.Id" />
+                                <button type="submit" class="rk-plan-cta primary" @(Model.StripeConfigurado ? "" : "disabled")>
+                                    ⚡ @L["Sub_Regularize"] ($@plan.PrecioMensual.ToString("0"))
+                                </button>
+                            </form>
+                        }
+                        @if (!string.IsNullOrEmpty(u.StripeSubscriptionId) && u.MembresiaPagada)
+                        {
+                            @if (u.CancelacionProgramada)
+                            {
+                                <form asp-action="Reactivar" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="rk-plan-cta primary">↩️ @L["Sub_Reactivate_Btn"]</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <form asp-action="Cancelar" method="post" onsubmit="return confirm('@L["Sub_Confirm_Cancel"]');">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="rk-plan-cta ghost">@L["Sub_Cancel_Btn"]</button>
+                                </form>
+                            }
+                        }
+                    </div>
+                </div>
+                @if (u.CancelacionProgramada)
                 {
-                    <p class="muted" style="margin:6px 0">🔄 @L["Sub_Active"]</p>
-                    @if (u.CancelacionProgramada)
-                    {
-                        <div class="alert alert-info" style="margin:8px 0">@L["Sub_WillCancel"]</div>
-                        <form asp-action="Reactivar" method="post" style="margin-top:8px">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-primary btn-sm">↩️ @L["Sub_Reactivate_Btn"]</button>
-                        </form>
-                    }
-                    else
-                    {
-                        <form asp-action="Cancelar" method="post" onsubmit="return confirm('@L["Sub_Confirm_Cancel"]');" style="margin-top:8px">
-                            @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-ghost btn-sm">@L["Sub_Cancel_Btn"]</button>
-                        </form>
-                    }
+                    <div class="alert alert-info" style="margin:16px 0 0">@L["Sub_WillCancel"]</div>
                 }
             }
             else
             {
-                <p class="muted">@L["Sub_NoPlan"]</p>
+                <div class="rk-plan-kick">@L["Sub_CurrentPlan"]</div>
+                <div class="rk-plan-name">@L["Sub_NoPlan"]</div>
             }
         </div>
 
-        <!-- Elegir / pagar plan -->
-        <h3 class="card-title" style="margin:6px 0 14px">@L["Sub_ChoosePlan"]</h3>
-        <div class="price-grid">
-            @foreach (var plan in Model.Planes)
+        <!-- Elegir / cambiar plan -->
+        <div class="rk-card-head"><h3 style="font-size:20px;color:var(--navy);margin:0 0 4px">@L["Sub_ChoosePlan"]</h3></div>
+        <div class="rk-price-grid">
+            @foreach (var p in Model.Planes)
             {
-                var esActual = u.MembresiaId == plan.Id && u.MembresiaPagada;
-                <div class="price-card @(plan.EsPopular ? "popular" : "")">
-                    @if (plan.EsPopular)
+                var esActual = u.MembresiaId == p.Id && u.MembresiaPagada;
+                var esContacto = p.PrecioMensual <= 0;
+                <div class="rk-price-card @(p.EsPopular ? "popular" : "") @(esContacto ? "dark" : "")">
+                    @if (p.EsPopular)
                     {
-                        <div class="price-tag">@L["Pricing_Popular"]</div>
+                        <div class="rk-popular-tag">★ @L["Pricing_Popular"]</div>
                     }
-                    <h3>@plan.Nombre</h3>
-                    @if (plan.PrecioMensual > 0)
+                    <h4>@p.Nombre</h4>
+                    <p class="rk-price-desc">@p.Descripcion</p>
+                    @if (p.PrecioMensual > 0)
                     {
-                        <div class="price-amount">$@plan.PrecioMensual.ToString("0") <small>@L["Pricing_PerMonth"]</small></div>
+                        <div class="rk-price-amount">$@p.PrecioMensual.ToString("0") <small>@L["Pricing_PerMonth"]</small></div>
                     }
                     else
                     {
-                        <div class="price-contact">@L["Pricing_Contact"]</div>
+                        <div class="rk-price-contact">@L["Pricing_Contact"]</div>
                     }
-                    <ul class="feature-list">
-                        @foreach (var c in (plan.Caracteristicas ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                    <ul class="rk-feat">
+                        @foreach (var c in (p.Caracteristicas ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
                         {
                             <li>@c.Trim()</li>
                         }
@@ -102,21 +129,19 @@
 
                     @if (esActual)
                     {
-                        <span class="btn btn-ghost btn-block" style="cursor:default">✓ @L["Sub_CurrentLabel"]</span>
+                        <span class="rk-plan-cta current">✓ @L["Sub_CurrentLabel"]</span>
                     }
-                    else if (plan.PrecioMensual > 0)
+                    else if (p.PrecioMensual > 0)
                     {
                         <form asp-action="Checkout" method="post">
                             @Html.AntiForgeryToken()
-                            <input type="hidden" name="membresiaId" value="@plan.Id" />
-                            <button type="submit" class="btn btn-primary btn-block" @(Model.StripeConfigurado ? "" : "disabled")>
-                                💳 @L["Sub_Pay"]
-                            </button>
+                            <input type="hidden" name="membresiaId" value="@p.Id" />
+                            <button type="submit" class="rk-plan-cta primary" @(Model.StripeConfigurado ? "" : "disabled")>💳 @L["Sub_Pay"]</button>
                         </form>
                     }
                     else
                     {
-                        <span class="btn btn-outline btn-block" style="cursor:default">@L["Pricing_Contact"]</span>
+                        <span class="rk-plan-cta dark">@L["Pricing_Contact"]</span>
                     }
                 </div>
             }
@@ -124,7 +149,7 @@
 
         @if (Model.StripeConfigurado)
         {
-            <p class="muted" style="margin-top:14px;font-size:12.5px">@L["Sub_TestMode"]</p>
+            <p class="muted" style="margin-top:16px;font-size:12.5px">@L["Sub_TestMode"]</p>
         }
     </div>
 </div>

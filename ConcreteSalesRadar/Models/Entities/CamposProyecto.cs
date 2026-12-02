@@ -18,6 +18,7 @@ public static class CamposProyecto
         ("presupuesto", "Col_Budget"),
         ("yardas", "Col_Yards"),
         ("empresa", "Col_ContactCompany"),
+        ("contratista", "Col_Contractor"),
         ("nombre", "Col_Name"),
         ("email", "Col_Email"),
         ("telefono", "Col_PhoneDirect"),

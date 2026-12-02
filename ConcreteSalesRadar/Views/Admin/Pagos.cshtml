@@ -1,17 +1,44 @@
-@model List<Pago>
+@model PagosViewModel
 @{
-    ViewData["Title"] = L["Adm_PaymentsTitle"].Value;
+    ViewData["Title"] = L["Pay_Title2"].Value;
     string EstadoTexto(EstadoPago e) => e switch
     {
         EstadoPago.Pagado => L["Pay_Paid"].Value,
         EstadoPago.Cancelado => L["Pay_Canceled"].Value,
         _ => L["Pay_Pending"].Value
     };
+    string Relativo(DateTime? f)
+    {
+        if (f is null) return "—";
+        var d = DateTime.UtcNow - f.Value;
+        if (d.TotalMinutes < 60) return $"{Math.Max(1, (int)d.TotalMinutes)} min";
+        if (d.TotalHours < 24) return $"{(int)d.TotalHours} h";
+        return $"{(int)d.TotalDays} d";
+    }
 }
+
 <div class="app-main">
     <div class="container-xl">
-        <h1 class="page-title">@L["Adm_PaymentsTitle"]</h1>
-        <p class="page-sub">@L["Adm_PaymentsSub"]</p>
+        <div class="rk-head">
+            <div>
+                <div class="rk-kicker">
+                    💳 Stripe ·
+                    @if (Model.StripeConfigurado)
+                    {
+                        <span>@(Model.EsModoVivo ? L["Pay_LiveMode"] : L["Pay_TestMode"])</span>
+                    }
+                    else
+                    {
+                        <span>@L["Pay_NotConfigured"]</span>
+                    }
+                </div>
+                <h1 class="page-title rk-title">@L["Pay_Title2"]</h1>
+                <p class="page-sub">@L["Adm_PaymentsSub"]</p>
+            </div>
+            <span class="rk-status @(Model.StripeConfigurado ? "on" : "off")">
+                ● @(Model.StripeConfigurado ? L["Pay_Connected"] : L["Pay_NotConfigured"])
+            </span>
+        </div>
 
         <div class="app-tabs">
             <a asp-action="Usuarios">@L["Adm_TabUsers"]</a>
@@ -19,9 +46,82 @@
             <a class="active" asp-action="Pagos">@L["Adm_PaymentsTab"]</a>
         </div>
 
-        <div class="card">
-            <div class="tablewrap">
-                <table class="data" style="min-width:1000px">
+        <!-- KPIs -->
+        <div class="rk-kpis rk-kpis--4">
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">💵</span></div>
+                <strong>$@Model.IngresosMes.ToString("N2")<small>@Model.Moneda</small></strong>
+                <span class="rk-kpi-lbl">@L["Pay_IncomeMonth"]</span>
+                @if (Model.TransaccionesHoy > 0)
+                {
+                    <span class="rk-kpi-sub rk-up">+@Model.TransaccionesHoy @L["Pay_TxToday"]</span>
+                }
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">✅</span></div>
+                <strong>@(Model.TasaExito.HasValue ? Model.TasaExito + "%" : "—")</strong>
+                <span class="rk-kpi-lbl">@L["Pay_SuccessRate"]</span>
+                <span class="rk-kpi-sub">@Model.CobrosRechazados @L["Pay_Rejected"]</span>
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">🕑</span></div>
+                <strong>@(Model.UltimoCobro?.ToString("yyyy-MM-dd") ?? "—")</strong>
+                <span class="rk-kpi-lbl">@L["Pay_LastCharge"]</span>
+                @if (Model.UltimoCobro.HasValue)
+                {
+                    <span class="rk-kpi-sub">@Relativo(Model.UltimoCobro)</span>
+                }
+            </div>
+            <div class="rk-kpi rk-kpi--accent">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">🔌</span></div>
+                <strong>Stripe Checkout</strong>
+                <span class="rk-kpi-lbl">@L["Pay_Gateway"]</span>
+                <span class="rk-kpi-sub">@(Model.EsModoVivo ? L["Pay_LiveMode"] : L["Pay_TestMode"])</span>
+            </div>
+        </div>
+
+        <!-- Filtros -->
+        <div class="rk-card">
+            <form asp-action="Pagos" method="get">
+                <div class="rk-filter-grid">
+                    <div class="rk-field">
+                        <label>@L["Pay_Date"] · @L["Pay_User"] · @L["Pay_Ref"]</label>
+                        <input class="rk-input" name="Buscar" value="@Model.Buscar" placeholder="@L["Pay_SearchPh"]" />
+                    </div>
+                    <div class="rk-field">
+                        <label>@L["Pay_Plan"]</label>
+                        <select class="rk-input" name="Plan">
+                            <option value="">@L["Pay_AllPlans"]</option>
+                            @foreach (var pl in Model.Planes)
+                            {
+                                <option value="@pl" selected="@(Model.Plan == pl)">@pl</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="rk-field">
+                        <label>@L["Pay_Status"]</label>
+                        <select class="rk-input" name="Estado">
+                            <option value="">@L["Pay_AllStatuses"]</option>
+                            <option value="Pagado" selected="@(Model.Estado == "Pagado")">@L["Pay_Paid"]</option>
+                            <option value="Pendiente" selected="@(Model.Estado == "Pendiente")">@L["Pay_Pending"]</option>
+                            <option value="Cancelado" selected="@(Model.Estado == "Cancelado")">@L["Pay_Canceled"]</option>
+                        </select>
+                    </div>
+                    <div class="rk-field rk-field--btn">
+                        <button type="submit" class="rk-btn rk-btn--primary">🔎 @L["Pay_FilterBtn"]</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- Tabla -->
+        <div class="rk-card">
+            <div class="rk-card-head">
+                <h3>@L["Pay_Title2"]</h3>
+                <span class="rk-head-note">@L["Pay_Showing"] @Model.TotalFiltrado · @Model.Moneda</span>
+            </div>
+            <div class="rk-tablewrap">
+                <table class="rk-table" style="min-width:920px">
                     <thead>
                         <tr>
                             <th>@L["Pay_Date"]</th><th>@L["Pay_User"]</th><th>@L["Pay_Plan"]</th>
@@ -29,35 +129,54 @@
                         </tr>
                     </thead>
                     <tbody>
-                        @foreach (var p in Model)
+                        @foreach (var p in Model.Pagos)
                         {
                             <tr>
-                                <td>@p.Fecha.ToString("yyyy-MM-dd HH:mm")</td>
+                                <td class="rk-code">@p.Fecha.ToString("yyyy-MM-dd HH:mm")</td>
                                 <td>
-                                    <b>@(p.Usuario?.NombreCompleto ?? "-")</b><br />
-                                    <span class="muted">@(p.Usuario?.Correo)</span>
+                                    <div class="rk-contact-name">@(p.Usuario?.NombreCompleto ?? "-")</div>
+                                    <div class="rk-sub">@(p.Usuario?.Correo)</div>
                                 </td>
-                                <td>@(p.Membresia?.Nombre ?? "-")</td>
-                                <td><b>$@p.Monto.ToString("0.00")</b> @p.Moneda.ToUpperInvariant()</td>
+                                <td><span class="rk-cat">@(p.Membresia?.Nombre ?? "-")</span></td>
+                                <td class="rk-money">$@p.Monto.ToString("N2") @p.Moneda.ToUpperInvariant()</td>
                                 <td>
                                     @if (p.Estado == EstadoPago.Pagado)
                                     {
-                                        <span class="pill on">@EstadoTexto(p.Estado)</span>
+                                        <span class="rk-status on">● @EstadoTexto(p.Estado)</span>
+                                    }
+                                    else if (p.Estado == EstadoPago.Cancelado)
+                                    {
+                                        <span class="rk-status off">● @EstadoTexto(p.Estado)</span>
                                     }
                                     else
                                     {
-                                        <span class="pill off">@EstadoTexto(p.Estado)</span>
+                                        <span class="badge warm">@EstadoTexto(p.Estado)</span>
                                     }
                                 </td>
-                                <td><code style="font-size:11px">@p.StripeSessionId</code></td>
+                                <td><span class="rk-code">@p.StripeSessionId</span></td>
                             </tr>
                         }
                     </tbody>
                 </table>
-                @if (!Model.Any())
+                @if (!Model.Pagos.Any())
                 {
-                    <div class="empty">@L["Adm_NoPayments"]</div>
+                    <div class="rk-empty">@L["Adm_NoPayments"]</div>
                 }
+            </div>
+        </div>
+
+        <!-- Integración Stripe (estado real, sin métricas inventadas) -->
+        <div class="rk-card">
+            <div class="rk-card-head"><h3>@L["Pay_Integration"]</h3></div>
+            <div class="rk-bars">
+                <div class="rk-bar-row" style="grid-template-columns:1fr auto; align-items:center">
+                    <span class="rk-bar-name">@L["Pay_Gateway"]</span>
+                    <span class="rk-status @(Model.StripeConfigurado ? "on" : "off")">@(Model.StripeConfigurado ? L["Pay_Connected"] : L["Pay_NotConfigured"])</span>
+                </div>
+                <div class="rk-bar-row" style="grid-template-columns:1fr auto; align-items:center">
+                    <span class="rk-bar-name">@L["Pay_WebhookSecret"] <span class="rk-code">/webhooks/stripe</span></span>
+                    <span class="rk-status @(Model.WebhookConfigurado ? "on" : "off")">@(Model.WebhookConfigurado ? L["Pay_Configured"] : L["Pay_Missing"])</span>
+                </div>
             </div>
         </div>
     </div>

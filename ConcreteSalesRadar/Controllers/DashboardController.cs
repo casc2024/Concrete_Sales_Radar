@@ -23,11 +23,37 @@ public class DashboardController : Controller
     }
 
     [HttpGet]
-    public async Task<IActionResult> Index(DashboardViewModel filtro)
-    {
-        var lista = await ObtenerProyectosFiltradosAsync(filtro);
+    public Task<IActionResult> Index(DashboardViewModel filtro) => ArmarVistaAsync(filtro);
 
-        // KPIs y agregados sobre TODO el conjunto filtrado.
+    /// <summary>
+    /// "Empresas buscando concreto": mismo tablero, pre-filtrado a contratistas/empresas con
+    /// contacto y obra disponible en proceso de permisos (ver <see cref="EstaBuscandoConcreto"/>).
+    /// </summary>
+    [HttpGet]
+    public Task<IActionResult> BuscandoConcreto(DashboardViewModel filtro)
+    {
+        filtro.SoloBuscandoConcreto = true;
+        return ArmarVistaAsync(filtro);
+    }
+
+    private async Task<IActionResult> ArmarVistaAsync(DashboardViewModel filtro)
+    {
+        // Conjunto con todos los filtros EXCEPTO la categoría: alimenta el pipeline, para que
+        // sus barras sigan mostrando todas las categorías (y se pueda cambiar de una a otra).
+        var listaSinCategoria = await ObtenerProyectosFiltradosAsync(filtro, aplicarCategoria: false);
+
+        // Volumen (yardas) por categoría + % del total: barras del pipeline (siempre completas).
+        var totalYdPipeline = Math.Max(1, listaSinCategoria.Sum(p => p.Yardas));
+        filtro.PorCategoriaYardas = listaSinCategoria.GroupBy(p => p.Categoria ?? CategoriaObra.SinClasificar)
+            .Select(g => { var y = g.Sum(p => p.Yardas); return (Categoria: g.Key, Yardas: y, Pct: (int)Math.Round(y * 100.0 / totalYdPipeline)); })
+            .OrderByDescending(x => x.Yardas).Take(6).ToList();
+
+        // Al elegir una categoría en el pipeline, la tabla y los KPIs se acotan a esa categoría.
+        var lista = string.IsNullOrWhiteSpace(filtro.Categoria)
+            ? listaSinCategoria
+            : listaSinCategoria.Where(p => (p.Categoria ?? CategoriaObra.SinClasificar) == filtro.Categoria).ToList();
+
+        // KPIs y agregados sobre el conjunto (acotado a la categoría si hay una seleccionada).
         filtro.TotalObras = lista.Count;
         filtro.PresupuestoTotal = lista.Sum(p => p.Presupuesto);
         filtro.YardasTotal = lista.Sum(p => p.Yardas);
@@ -39,6 +65,7 @@ public class DashboardController : Controller
         filtro.PorCategoria = lista.GroupBy(p => p.Categoria ?? CategoriaObra.SinClasificar)
             .Select(g => (Categoria: g.Key, Cantidad: g.Count()))
             .OrderByDescending(x => x.Cantidad).ToList();
+        filtro.NuevasHoy = lista.Count(p => p.FechaCreacion.Date == DateTime.UtcNow.Date);
         filtro.PrioridadAlta = lista.Count(p => p.Prioridad >= 75);
         filtro.PrioridadMedia = lista.Count(p => p.Prioridad is >= 50 and < 75);
         filtro.PrioridadBaja = lista.Count(p => p.Prioridad < 50);
@@ -58,7 +85,7 @@ public class DashboardController : Controller
         if (string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.Ordinal))
             return PartialView("_ResultadosDashboard", filtro);
 
-        return View(filtro);
+        return View("Index", filtro);
     }
 
     /// <summary>Exporta a Excel TODOS los campos de la tabla, respetando los filtros activos.
@@ -76,7 +103,7 @@ public class DashboardController : Controller
         {
             "Id", "Prioridad (Oportunidad)", "Confidence Score", "Dirección", "Proyecto", "Tipo",
             "Fecha Inicio", "Presupuesto", "Yardas", "Yardas Reportadas", "Empresa Contacto",
-            "Nombre Contacto", "Email", "Teléfono Directo", "Teléfono Empresa", "Fuente",
+            "Contratista", "Nombre Contacto", "Email", "Teléfono Directo", "Teléfono Empresa", "Fuente",
             "Estado de Verificación", "Última Verificación", "Nota", "Clave Externa",
             "Generado por IA", "Número de Vistas", "Usuario Id", "Fecha Creación"
         };
@@ -98,6 +125,7 @@ public class DashboardController : Controller
             hoja.Cell(fila, c++).Value = p.Yardas;
             hoja.Cell(fila, c++).Value = p.YardasReportadas ? "Sí" : "No (estimada)";
             hoja.Cell(fila, c++).Value = p.EmpresaContacto ?? "";
+            hoja.Cell(fila, c++).Value = p.Contratista ?? "";
             hoja.Cell(fila, c++).Value = p.NombreContacto ?? "";
             hoja.Cell(fila, c++).Value = p.Email ?? "";
             hoja.Cell(fila, c++).Value = p.Telefono ?? "";
@@ -224,6 +252,7 @@ public class DashboardController : Controller
             existente.Presupuesto = modelo.Presupuesto;
             existente.Yardas = modelo.Yardas;
             existente.EmpresaContacto = modelo.EmpresaContacto;
+            existente.Contratista = modelo.Contratista;
             existente.NombreContacto = modelo.NombreContacto;
             existente.Email = modelo.Email;
             existente.Telefono = modelo.Telefono;
@@ -260,7 +289,7 @@ public class DashboardController : Controller
     /// búsqueda sobre los proyectos; devuelve la lista completa filtrada y ordenada (sin
     /// paginar). Compartido por Index (pagina) y ExportarExcel (exporta todo el resultado).
     /// </summary>
-    private async Task<List<Proyecto>> ObtenerProyectosFiltradosAsync(DashboardViewModel filtro)
+    private async Task<List<Proyecto>> ObtenerProyectosFiltradosAsync(DashboardViewModel filtro, bool aplicarCategoria = true)
     {
         var proyectos = await _db.Proyectos.AsNoTracking().ToListAsync();
 
@@ -316,6 +345,10 @@ public class DashboardController : Controller
         if (!string.IsNullOrWhiteSpace(filtro.Tipo))
             q = q.Where(p => p.Tipo == filtro.Tipo);
 
+        // Categoría de obra (clic en una barra del pipeline): filtra la tabla a esa categoría.
+        if (aplicarCategoria && !string.IsNullOrWhiteSpace(filtro.Categoria))
+            q = q.Where(p => (p.Categoria ?? CategoriaObra.SinClasificar) == filtro.Categoria);
+
         if (filtro.PresupuestoMin > 0)
             q = q.Where(p => p.Presupuesto >= filtro.PresupuestoMin);
 
@@ -328,7 +361,33 @@ public class DashboardController : Controller
             q = q.Where(p => TieneContacto(p) == quiereContacto);
         }
 
-        return q.OrderByDescending(p => p.Prioridad).ToList();
+        // Modo "empresas buscando concreto": contratistas/empresas con canal de contacto
+        // (teléfono o email), obra aún disponible (fecha de inicio presente y no vencida) y en
+        // fase temprana (previa/en permisos). Son los prospectos a los que se les vende HOY.
+        if (filtro.SoloBuscandoConcreto)
+            q = q.Where(EstaBuscandoConcreto);
+
+        // Orden: lo MÁS RECIENTE primero (fecha de alta); a igualdad, mayor prioridad.
+        return q.OrderByDescending(p => p.FechaCreacion)
+                .ThenByDescending(p => p.Prioridad)
+                .ToList();
+    }
+
+    /// <summary>
+    /// Empresa contratista "buscando concreto": tiene a quién llamar (teléfono o email) y una
+    /// empresa/contratista identificado, con obra aún disponible — fecha de inicio presente y
+    /// no vencida hace más de 30 días (próxima, no iniciada o recién iniciada / en permisos).
+    /// </summary>
+    public static bool EstaBuscandoConcreto(Proyecto p)
+    {
+        var tieneCanal = !string.IsNullOrWhiteSpace(p.Telefono)
+            || !string.IsNullOrWhiteSpace(p.TelefonoEmpresa)
+            || !string.IsNullOrWhiteSpace(p.Email);
+        var tieneEmpresa = !string.IsNullOrWhiteSpace(p.EmpresaContacto)
+            || !string.IsNullOrWhiteSpace(p.Contratista);
+        var disponible = p.FechaInicio.HasValue
+            && p.FechaInicio.Value.Date >= DateTime.Today.AddDays(-30);
+        return tieneCanal && tieneEmpresa && disponible;
     }
 
     private int? UsuarioActualId()

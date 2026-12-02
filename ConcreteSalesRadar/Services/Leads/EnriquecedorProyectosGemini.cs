@@ -137,7 +137,9 @@ public class EnriquecedorProyectosGemini : IEnriquecedorProyectosIa
         - fechaInicio: string | null (ISO 8601 si hay fecha de inicio/groundbreaking; si no, null)
         - presupuesto: number        (USD invertidos/valor del proyecto si se menciona; 0 si no)
         - yardas: number             (ESTIMA yardas cúbicas de concreto según lotes/unidades/sqft)
-        - empresaContacto: string | null  (el DESARROLLADOR/empresa del proyecto)
+        - empresaContacto: string | null  (el DESARROLLADOR/dueño del proyecto)
+        - contratista: string | null (el CONTRATISTA GENERAL o SUBCONTRATISTA de concreto a cargo
+                                      de la obra, si se nombra; es quien COMPRA el concreto)
         - nombreContacto: string | null
         - email: string | null
         - telefono: string | null
@@ -150,12 +152,16 @@ public class EnriquecedorProyectosGemini : IEnriquecedorProyectosIa
         1. Incluye SOLO proyectos de construcción REALES y específicos (una comunidad, un
            desarrollo, un edificio, un parque industrial, etc.). Ignora páginas genéricas,
            listados inmobiliarios, directorios o resultados sin un proyecto concreto.
-        2. NO inventes nada. email/telefono/nombreContacto SOLO si aparecen en el texto
+        2. NO inventes nada. email/telefono/nombreContacto/contratista SOLO si aparecen en el texto
            (típicamente en PAGE_TEXT). Si no están, pon null. Nunca fabriques contactos.
         3. 'yardas' y 'prioridad' SÍ los estimas con criterio (más lotes/unidades/valor y fase
            más temprana = mayor prioridad y más yardas).
         4. 'claveExterna' SIEMPRE es el SOURCE_URL del bloque de donde sacaste el proyecto.
-        5. Si no hay proyectos utilizables, devuelve [].
-        6. Responde con JSON válido y nada más.
+        5. CONTRATISTAS Y SUBCONTRATISTAS DE CONCRETO son prospectos de MÁXIMO valor: si el texto
+           nombra al contratista general, al subcontratista de concreto, o a la empresa que
+           licita/gana la obra, ponlo en 'contratista' y sube la 'prioridad'. Si además hay
+           teléfono o email de una persona de contacto, inclúyelos (son clientes directos).
+        6. Si no hay proyectos utilizables, devuelve [].
+        7. Responde con JSON válido y nada más.
         """;
 }

@@ -179,6 +179,10 @@ namespace ConcreteSalesRadar.Data.Migrations
                     b.Property<int>("ConfidenceScore")
                         .HasColumnType("integer");
 
+                    b.Property<string>("Contratista")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<string>("Direccion")
                         .HasMaxLength(250)
                         .HasColumnType("character varying(250)");

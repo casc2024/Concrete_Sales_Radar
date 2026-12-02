@@ -1,3 +1,4 @@
+@using System.Globalization
 @using ConcreteSalesRadar.Helpers
 @model DashboardViewModel
 @{
@@ -5,60 +6,79 @@
         meses is null ? L["Age_NA"].Value
         : meses < 0 ? L["Age_Upcoming"].Value
         : $"{meses} {(meses == 1 ? L["Age_Month"].Value : L["Age_Months"].Value)}";
+
+    // Donut de prioridad comercial (conic-gradient). Cultura invariante: evita comas decimales
+    // que romperían el CSS en es-ES.
+    var tot = Math.Max(1, Model.PrioridadAlta + Model.PrioridadMedia + Model.PrioridadBaja);
+    string Pc(int n) => (n * 100.0 / tot).ToString("0.##", CultureInfo.InvariantCulture);
+    var a1 = Pc(Model.PrioridadAlta);
+    var a2 = ((Model.PrioridadAlta + Model.PrioridadMedia) * 100.0 / tot).ToString("0.##", CultureInfo.InvariantCulture);
+    int PctOf(int n) => (int)Math.Round(n * 100.0 / tot);
+    var donut = $"conic-gradient(var(--rk-hi) 0 {a1}%, var(--rk-mid) {a1}% {a2}%, var(--rk-lo) {a2}% 100%)";
+
+    var desdeN = Model.TotalRegistros == 0 ? 0 : (Model.Pagina - 1) * DashboardViewModel.TamanoPagina + 1;
+    var hastaN = Math.Min(Model.Pagina * DashboardViewModel.TamanoPagina, Model.TotalRegistros);
 }
 
-<!-- KPIs -->
-<div class="kpis">
-    <div class="kpi"><strong>@Formato.Numero(Model.TotalObras)</strong><span>@L["Dash_KPI_Projects"]</span></div>
-    <div class="kpi"><strong>@Formato.Dinero(Model.PresupuestoTotal)</strong><span>@L["Dash_KPI_Budget"]</span></div>
-    <div class="kpi"><strong>@Formato.Numero(Model.YardasTotal)</strong><span>@L["Dash_KPI_Yards"]</span></div>
-    <div class="kpi"><strong>@Model.Calientes</strong><span>@L["Dash_KPI_Hot"]</span></div>
-    <div class="kpi"><strong>@Model.ConContacto</strong><span>@L["Dash_KPI_Contact"]</span></div>
-</div>
+@if (Model.SoloBuscandoConcreto)
+{
+    <div class="rk-flag"><b>@L["Seeking_Title"]</b><span>@L["Seeking_Hint"]</span></div>
+}
 
-<!-- Pipeline -->
-<div class="grid2">
-    <div class="card">
-        <h3 class="card-title">@L["Dash_PipelineCategory"]</h3>
-        @if (Model.PorCategoria.Any())
+<!-- ===== KPIs ===== -->
+<div class="rk-kpis">
+    <div class="rk-kpi">
+        <div class="rk-kpi-top"><span class="rk-kpi-ic">🏗️</span></div>
+        <strong>@Formato.Numero(Model.TotalObras)</strong>
+        <span class="rk-kpi-lbl">@L["Dash_KPI_Projects"]</span>
+        @if (Model.NuevasHoy > 0)
         {
-            foreach (var c in Model.PorCategoria)
-            {
-                <p style="margin:6px 0"><b>@c.Categoria</b> <span class="muted">(@c.Cantidad)</span></p>
-            }
-            <details style="margin-top:12px">
-                <summary class="muted">@L["Dash_PipelineType"]</summary>
-                @foreach (var t in Model.PorTipo)
-                {
-                    <p style="margin:6px 0"><b>@t.Tipo</b> <span class="muted">(@t.Cantidad)</span></p>
-                }
-            </details>
-        }
-        else
-        {
-            <span class="muted">@L["Dash_NoData"]</span>
+            <span class="rk-kpi-sub rk-up">+@Formato.Numero(Model.NuevasHoy) @L["Dash_Today"]</span>
         }
     </div>
-    <div class="card">
-        <h3 class="card-title">@L["Dash_Priority"]</h3>
-        <p style="margin:6px 0"><b>@L["Dash_PrioHigh"]:</b> @Model.PrioridadAlta</p>
-        <p style="margin:6px 0"><b>@L["Dash_PrioMid"]:</b> @Model.PrioridadMedia</p>
-        <p style="margin:6px 0"><b>@L["Dash_PrioLow"]:</b> @Model.PrioridadBaja</p>
+    <div class="rk-kpi">
+        <div class="rk-kpi-top"><span class="rk-kpi-ic">💰</span></div>
+        <strong>@Formato.Dinero(Model.PresupuestoTotal)</strong>
+        <span class="rk-kpi-lbl">@L["Dash_KPI_Budget"]</span>
+        <span class="rk-kpi-sub">@L["Dash_CapExNote"]</span>
+    </div>
+    <div class="rk-kpi rk-kpi--accent">
+        <div class="rk-kpi-top"><span class="rk-kpi-ic">🧱</span></div>
+        <strong>@Formato.Numero(Model.YardasTotal)<small>yd³</small></strong>
+        <span class="rk-kpi-lbl">@L["Dash_DemandLabel"]</span>
+        <span class="rk-kpi-sub">@L["Dash_DemandNote"]</span>
+    </div>
+    <div class="rk-kpi">
+        <div class="rk-kpi-top"><span class="rk-kpi-ic rk-dot-hot">🔥</span></div>
+        <strong>@Formato.Numero(Model.Calientes)</strong>
+        <span class="rk-kpi-lbl">@L["Dash_KPI_Hot"]</span>
+        <span class="rk-kpi-sub">@L["Dash_HotNote"]</span>
+    </div>
+    <div class="rk-kpi">
+        <div class="rk-kpi-top"><span class="rk-kpi-ic">📞</span></div>
+        <strong>@Formato.Numero(Model.ConContacto)</strong>
+        <span class="rk-kpi-lbl">@L["Dash_KPI_Contact"]</span>
+        <span class="rk-kpi-sub">@L["Dash_ContactNote"]</span>
     </div>
 </div>
 
-<!-- Búsqueda (justo arriba de la grilla) -->
-<div class="card">
-    <h3 class="card-title">@L["Dash_SearchTitle"]</h3>
+<!-- ===== Consola de filtrado ===== -->
+<div class="rk-card rk-filter">
+    <div class="rk-card-head">
+        <h3>@L["Dash_FilterConsole"]</h3>
+        <a class="rk-reset" asp-action="Index">@L["Dash_ResetFilters"]</a>
+    </div>
     <form asp-action="Index" method="get" id="filtros">
-        <div class="search-grid">
-            <div>
+        <input type="hidden" name="SoloBuscandoConcreto" value="@(Model.SoloBuscandoConcreto ? "true" : "false")" />
+        <input type="hidden" name="Categoria" id="filtroCategoria" value="@Model.Categoria" />
+        <div class="rk-filter-grid">
+            <div class="rk-field">
                 <label>@L["Dash_Zone"]</label>
-                <input class="form-control" name="Zona" value="@Model.Zona" placeholder="Ciudad, área, ZIP o dirección (ej. Dallas · 75234 · W 7th St)" />
+                <input class="rk-input" name="Zona" value="@Model.Zona" placeholder="Dallas · 75234 · W 7th St" />
             </div>
-            <div>
+            <div class="rk-field">
                 <label>@L["Dash_BudgetMin"]</label>
-                <select class="form-control" name="PresupuestoMin">
+                <select class="rk-input" name="PresupuestoMin">
                     @{
                         var montos = new (decimal v, string t)[] { (0, L["Dash_NoMin"].Value), (1000000, "$1M+"), (5000000, "$5M+"), (10000000, "$10M+"), (25000000, "$25M+"), (50000000, "$50M+") };
                     }
@@ -68,9 +88,9 @@
                     }
                 </select>
             </div>
-            <div>
+            <div class="rk-field">
                 <label>@L["Dash_Type"]</label>
-                <select class="form-control" name="Tipo">
+                <select class="rk-input" name="Tipo">
                     <option value="">@L["Dash_All"]</option>
                     @foreach (var t in DashboardViewModel.TiposObra)
                     {
@@ -78,61 +98,119 @@
                     }
                 </select>
             </div>
-            <div>
+            <div class="rk-field">
                 <label>@L["Dash_Age"]</label>
-                <select class="form-control" name="Antiguedad">
+                <select class="rk-input" name="Antiguedad">
                     <option value="">@L["Dash_AnyAge"]</option>
                     <option value="new" selected="@(Model.Antiguedad == "new")">@L["Dash_Age1"]</option>
                     <option value="active" selected="@(Model.Antiguedad == "active")">@L["Dash_Age2"]</option>
                     <option value="mature" selected="@(Model.Antiguedad == "mature")">@L["Dash_Age3"]</option>
                 </select>
             </div>
-            <div>
-                <label>&nbsp;</label>
-                <button type="submit" class="btn btn-primary btn-block">@L["Dash_SearchBtn"]</button>
+            <div class="rk-field rk-field--btn">
+                <button type="submit" class="rk-btn rk-btn--primary">🛰️ @L["Dash_ScanBtn"]</button>
             </div>
-            @if (User.IsInRole("Administrador"))
-            {
-                <div>
-                    <label>&nbsp;</label>
-                    <a class="btn btn-ghost btn-block" style="display:flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap"
-                       asp-controller="Dashboard" asp-action="ExportarExcel"
-                       asp-route-Zona="@Model.Zona" asp-route-Tipo="@Model.Tipo"
-                       asp-route-PresupuestoMin="@Model.PresupuestoMin" asp-route-Antiguedad="@Model.Antiguedad"
-                       title="Exportar a Excel">
-                        <svg width="18" height="18" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-                            <rect x="2" y="4" width="44" height="40" rx="5" fill="#1D6F42"></rect>
-                            <rect x="7" y="9" width="34" height="30" rx="2" fill="#ffffff"></rect>
-                            <path d="M14 15 L20.5 24 L14 33 H18.3 L22.5 26.7 L26.7 33 H31 L24.5 24 L31 15 H26.7 L22.5 21.3 L18.3 15 Z" fill="#1D6F42"></path>
-                        </svg>
-                        <span>@L["Dash_ExportExcel"]</span>
-                    </a>
-                </div>
-            }
         </div>
     </form>
+    @{
+        var chips = new List<string>();
+        if (!string.IsNullOrWhiteSpace(Model.Zona)) chips.Add(Model.Zona!);
+        if (Model.PresupuestoMin > 0) chips.Add($"≥ {Formato.Dinero(Model.PresupuestoMin)}");
+        if (!string.IsNullOrWhiteSpace(Model.Tipo)) chips.Add(Model.Tipo!);
+        if (!string.IsNullOrWhiteSpace(Model.Categoria)) chips.Add(Model.Categoria!);
+        if (Model.Antiguedad == "new") chips.Add(L["Dash_Age1"].Value);
+        else if (Model.Antiguedad == "active") chips.Add(L["Dash_Age2"].Value);
+        else if (Model.Antiguedad == "mature") chips.Add(L["Dash_Age3"].Value);
+        if (Model.SoloBuscandoConcreto) chips.Add(L["Nav_SeekingConcrete"].Value);
+    }
+    @if (chips.Any())
+    {
+        <div class="rk-chips">
+            <span class="rk-chips-lbl">@L["Dash_ActiveFilters"]:</span>
+            @foreach (var c in chips)
+            {
+                <span class="rk-chip">@c</span>
+            }
+        </div>
+    }
 </div>
 
-<!-- Tabla -->
-<div class="card">
-    <div class="tablewrap">
-        <table class="data">
+<!-- ===== Pipeline + Prioridad ===== -->
+<div class="rk-panels">
+    <div class="rk-card">
+        <div class="rk-card-head">
+            <h3>@L["Dash_PipelineCategory"]</h3>
+            <span class="rk-head-note">@L["Dash_PipelineVolNote"]</span>
+        </div>
+        @{
+            var sinCategoria = string.IsNullOrWhiteSpace(Model.Categoria);
+        }
+        <div class="rk-cat-filter">
+            <button type="button" class="rk-cat-all @(sinCategoria ? "is-active" : "")" data-rk-cat="">
+                @L["Dash_AllCategories"]
+            </button>
+            @if (!sinCategoria)
+            {
+                <span class="rk-cat-hint">@L["Dash_CategoryFiltering"]</span>
+            }
+        </div>
+        @if (Model.PorCategoriaYardas.Any())
+        {
+            <div class="rk-bars">
+                @foreach (var c in Model.PorCategoriaYardas)
+                {
+                    var activa = string.Equals(Model.Categoria, c.Categoria, StringComparison.OrdinalIgnoreCase);
+                    <button type="button" class="rk-bar-row rk-bar-row--btn @(activa ? "is-active" : "")"
+                            data-rk-cat="@c.Categoria" title="@L["Dash_FilterByCategory"]">
+                        <span class="rk-bar-name">@c.Categoria</span>
+                        <div class="rk-bar-track"><span class="rk-bar-fill" style="width:@(Math.Max(3, c.Pct))%"></span></div>
+                        <span class="rk-bar-val">@Formato.Numero(c.Yardas) yd³ <b>@c.Pct%</b></span>
+                    </button>
+                }
+            </div>
+        }
+        else
+        {
+            <div class="rk-empty">@L["Dash_NoData"]</div>
+        }
+    </div>
+
+    <div class="rk-card">
+        <div class="rk-card-head"><h3>@L["Dash_Priority"]</h3></div>
+        <div class="rk-donut-wrap">
+            <div class="rk-donut" style="background:@donut">
+                <div class="rk-donut-hole">
+                    <strong>@Formato.Numero(tot)</strong>
+                    <span>@L["Dash_Prospects"]</span>
+                </div>
+            </div>
+            <ul class="rk-legend">
+                <li><span class="rk-dot" style="background:var(--rk-hi)"></span>@L["Dash_PrioHigh"] (&gt;75) <b>@Formato.Numero(Model.PrioridadAlta)</b> <span class="rk-pct">@PctOf(Model.PrioridadAlta)%</span></li>
+                <li><span class="rk-dot" style="background:var(--rk-mid)"></span>@L["Dash_PrioMid"] (50–74) <b>@Formato.Numero(Model.PrioridadMedia)</b> <span class="rk-pct">@PctOf(Model.PrioridadMedia)%</span></li>
+                <li><span class="rk-dot" style="background:var(--rk-lo)"></span>@L["Dash_PrioLow"] (&lt;50) <b>@Formato.Numero(Model.PrioridadBaja)</b> <span class="rk-pct">@PctOf(Model.PrioridadBaja)%</span></li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- ===== Listado de obras ===== -->
+<div class="rk-card">
+    <div class="rk-card-head">
+        <h3>@L["Dash_DetectedList"]</h3>
+        <span class="rk-head-note">@L["Page_Info", Model.Pagina, Model.TotalPaginas] · @desdeN–@hastaN / @Formato.Numero(Model.TotalRegistros)</span>
+    </div>
+    <div class="rk-tablewrap">
+        <table class="rk-table">
             <thead>
                 <tr>
-                    @if (Model.Ver("prioridad")) { <th>@L["Col_Priority"]</th> }
-                    @if (Model.Ver("direccion")) { <th>@L["Col_Address"]</th> }
-                    @if (Model.Ver("proyecto")) { <th>@L["Col_Project"]</th> }
-                    @if (Model.Ver("tipo")) { <th>@L["Col_Type"]</th> }
-                    @if (Model.Ver("antiguedad")) { <th>@L["Col_Age"]</th> }
+                    <th>@L["Dash_ColScore"]</th>
+                    <th>@L["Dash_ColProjectLoc"]</th>
+                    <th>@L["Dash_ColCategoryPhase"]</th>
+                    <th>@L["Dash_ColVolume"]</th>
                     @if (Model.Ver("presupuesto")) { <th>@L["Col_Budget"]</th> }
-                    @if (Model.Ver("yardas")) { <th>@L["Col_Yards"]</th> }
-                    @if (Model.Ver("empresa")) { <th>@L["Col_ContactCompany"]</th> }
-                    @if (Model.Ver("nombre")) { <th>@L["Col_Name"]</th> }
-                    @if (Model.Ver("email")) { <th>@L["Col_Email"]</th> }
-                    @if (Model.Ver("telefono")) { <th>@L["Col_PhoneDirect"]</th> }
-                    @if (Model.Ver("telefonoEmpresa")) { <th>@L["Col_PhoneCompany"]</th> }
-                    <th>Vistas</th>
-                    <th>@L["Col_Actions"]</th>
+                    @if (Model.Ver("contratista")) { <th>@L["Col_Contractor"]</th> }
+                    <th>@L["Dash_ColContact"]</th>
+                    <th class="rk-th-act">@L["Col_Actions"]</th>
                 </tr>
             </thead>
             <tbody>
@@ -140,21 +218,78 @@
                 {
                     var age = Formato.Antiguedad(p.FechaInicio);
                     <tr>
-                        @if (Model.Ver("prioridad")) { <td><span class="badge @Formato.Calor(p.Prioridad)">@p.Prioridad / 100</span></td> }
-                        @if (Model.Ver("direccion")) { <td>@(p.Direccion ?? "-")</td> }
-                        @if (Model.Ver("proyecto")) { <td><b>@p.NombreProyecto</b></td> }
-                        @if (Model.Ver("tipo")) { <td>@(p.Tipo ?? "-")</td> }
-                        @if (Model.Ver("antiguedad")) { <td><span class="badge @age.Clase">@AgeLabel(age.Meses)</span></td> }
-                        @if (Model.Ver("presupuesto")) { <td>@Formato.Dinero(p.Presupuesto)</td> }
-                        @if (Model.Ver("yardas")) { <td><b>@Formato.Numero(p.Yardas)</b> yd³</td> }
-                        @if (Model.Ver("empresa")) { <td>@(p.EmpresaContacto ?? "-")</td> }
-                        @if (Model.Ver("nombre")) { <td>@(p.NombreContacto ?? "-")</td> }
-                        @if (Model.Ver("email")) { <td>@if (!string.IsNullOrWhiteSpace(p.Email)) { <a href="mailto:@p.Email">@p.Email</a> } else { <text>-</text> }</td> }
-                        @if (Model.Ver("telefono")) { <td>@if (!string.IsNullOrWhiteSpace(p.Telefono)) { <a href="tel:@p.Telefono">@p.Telefono</a> } else { <text>-</text> }</td> }
-                        @if (Model.Ver("telefonoEmpresa")) { <td>@if (!string.IsNullOrWhiteSpace(p.TelefonoEmpresa)) { <a href="tel:@p.TelefonoEmpresa">@p.TelefonoEmpresa</a> } else { <text>-</text> }</td> }
-                        <td><b>@p.NumeroVistas</b></td>
-                        <td class="actions-cell">
-                            <a class="btn btn-primary btn-sm" asp-action="Detalle" asp-route-id="@p.Id">@L["Dash_ViewBtn"]</a>
+                        <td>
+                            @if (Model.Ver("prioridad"))
+                            {
+                                <span class="rk-score @Formato.Calor(p.Prioridad)">@p.Prioridad<small>/100</small></span>
+                            }
+                            else { <span class="rk-muted">—</span> }
+                        </td>
+                        <td>
+                            <div class="rk-proj">@p.NombreProyecto</div>
+                            @if (Model.Ver("direccion") && !string.IsNullOrWhiteSpace(p.Direccion))
+                            {
+                                <div class="rk-sub">📍 @p.Direccion</div>
+                            }
+                            <div class="rk-sub rk-src">@p.EstadoVerificacion</div>
+                        </td>
+                        <td>
+                            @if (!string.IsNullOrWhiteSpace(p.Categoria))
+                            {
+                                <span class="rk-cat">@p.Categoria</span>
+                            }
+                            @if (Model.Ver("tipo") && !string.IsNullOrWhiteSpace(p.Tipo))
+                            {
+                                <div class="rk-sub">@p.Tipo</div>
+                            }
+                            @if (Model.Ver("antiguedad"))
+                            {
+                                <div><span class="badge @age.Clase">@AgeLabel(age.Meses)</span></div>
+                            }
+                        </td>
+                        <td>
+                            @if (Model.Ver("yardas"))
+                            {
+                                <div class="rk-vol">@Formato.Numero(p.Yardas)<small>yd³</small></div>
+                                <div class="rk-sub">@(p.YardasReportadas ? L["Det_YardsReported"].Value : L["Det_YardsEstimated"].Value)</div>
+                            }
+                            else { <span class="rk-muted">—</span> }
+                        </td>
+                        @if (Model.Ver("presupuesto"))
+                        {
+                            <td class="rk-money">@Formato.Dinero(p.Presupuesto)</td>
+                        }
+                        @if (Model.Ver("contratista"))
+                        {
+                            <td>@(string.IsNullOrWhiteSpace(p.Contratista) ? "—" : p.Contratista)</td>
+                        }
+                        <td>
+                            @if (Model.Ver("nombre") && !string.IsNullOrWhiteSpace(p.NombreContacto))
+                            {
+                                <div class="rk-contact-name">@p.NombreContacto</div>
+                            }
+                            @if (Model.Ver("telefono") && !string.IsNullOrWhiteSpace(p.Telefono))
+                            {
+                                <div><a class="rk-link" href="tel:@p.Telefono">📱 @p.Telefono</a></div>
+                            }
+                            else if (Model.Ver("telefonoEmpresa") && !string.IsNullOrWhiteSpace(p.TelefonoEmpresa))
+                            {
+                                <div><a class="rk-link" href="tel:@p.TelefonoEmpresa">☎ @p.TelefonoEmpresa</a></div>
+                            }
+                            @if (Model.Ver("email") && !string.IsNullOrWhiteSpace(p.Email))
+                            {
+                                <div><a class="rk-link" href="mailto:@p.Email">✉ @p.Email</a></div>
+                            }
+                            @if ((!Model.Ver("nombre") || string.IsNullOrWhiteSpace(p.NombreContacto))
+                                && (!Model.Ver("telefono") || string.IsNullOrWhiteSpace(p.Telefono))
+                                && (!Model.Ver("telefonoEmpresa") || string.IsNullOrWhiteSpace(p.TelefonoEmpresa))
+                                && (!Model.Ver("email") || string.IsNullOrWhiteSpace(p.Email)))
+                            {
+                                <span class="rk-muted">—</span>
+                            }
+                        </td>
+                        <td class="rk-th-act">
+                            <a class="rk-btn rk-btn--sm" asp-action="Detalle" asp-route-id="@p.Id">@L["Dash_ViewBtn"]</a>
                         </td>
                     </tr>
                 }
@@ -162,21 +297,16 @@
         </table>
         @if (!Model.Proyectos.Any())
         {
-            <div class="empty">@L["Dash_Empty"]</div>
+            <div class="rk-empty">@L["Dash_Empty"]</div>
         }
     </div>
 
     @if (Model.TotalRegistros > 0)
     {
-        var desde = (Model.Pagina - 1) * DashboardViewModel.TamanoPagina + 1;
-        var hasta = Math.Min(Model.Pagina * DashboardViewModel.TamanoPagina, Model.TotalRegistros);
         var inicio = Math.Max(1, Model.Pagina - 2);
         var fin = Math.Min(Model.TotalPaginas, Model.Pagina + 2);
         <div class="pager">
-            <span class="pager-info">
-                @L["Page_Info", Model.Pagina, Model.TotalPaginas]
-                <span class="muted">· @desde–@hasta / @Model.TotalRegistros</span>
-            </span>
+            <span class="pager-info">@L["Page_Info", Model.Pagina, Model.TotalPaginas] <span class="muted">· @desdeN–@hastaN / @Formato.Numero(Model.TotalRegistros)</span></span>
             <div class="pager-links">
                 @if (Model.Pagina > 1)
                 {
@@ -184,25 +314,21 @@
                        asp-route-Zona="@Model.Zona" asp-route-Tipo="@Model.Tipo"
                        asp-route-PresupuestoMin="@Model.PresupuestoMin" asp-route-Antiguedad="@Model.Antiguedad"
                        asp-route-Busqueda="@Model.Busqueda" asp-route-Contacto="@Model.Contacto"
+                       asp-route-SoloBuscandoConcreto="@Model.SoloBuscandoConcreto" asp-route-Categoria="@Model.Categoria"
                        asp-route-pagina="@(Model.Pagina - 1)">‹ @L["Page_Prev"]</a>
                 }
-                else
-                {
-                    <span class="page-link disabled">‹ @L["Page_Prev"]</span>
-                }
+                else { <span class="page-link disabled">‹ @L["Page_Prev"]</span> }
 
                 @for (var i = inicio; i <= fin; i++)
                 {
-                    if (i == Model.Pagina)
-                    {
-                        <span class="page-link active">@i</span>
-                    }
+                    if (i == Model.Pagina) { <span class="page-link active">@i</span> }
                     else
                     {
                         <a class="page-link" asp-action="Index"
                            asp-route-Zona="@Model.Zona" asp-route-Tipo="@Model.Tipo"
                            asp-route-PresupuestoMin="@Model.PresupuestoMin" asp-route-Antiguedad="@Model.Antiguedad"
                            asp-route-Busqueda="@Model.Busqueda" asp-route-Contacto="@Model.Contacto"
+                           asp-route-SoloBuscandoConcreto="@Model.SoloBuscandoConcreto" asp-route-Categoria="@Model.Categoria"
                            asp-route-pagina="@i">@i</a>
                     }
                 }
@@ -213,12 +339,10 @@
                        asp-route-Zona="@Model.Zona" asp-route-Tipo="@Model.Tipo"
                        asp-route-PresupuestoMin="@Model.PresupuestoMin" asp-route-Antiguedad="@Model.Antiguedad"
                        asp-route-Busqueda="@Model.Busqueda" asp-route-Contacto="@Model.Contacto"
+                       asp-route-SoloBuscandoConcreto="@Model.SoloBuscandoConcreto" asp-route-Categoria="@Model.Categoria"
                        asp-route-pagina="@(Model.Pagina + 1)">@L["Page_Next"] ›</a>
                 }
-                else
-                {
-                    <span class="page-link disabled">@L["Page_Next"] ›</span>
-                }
+                else { <span class="page-link disabled">@L["Page_Next"] ›</span> }
             </div>
         </div>
     }

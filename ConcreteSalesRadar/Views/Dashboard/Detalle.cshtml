@@ -62,6 +62,7 @@
                 <h3 class="card-title">@L["Det_Contact"]</h3>
                 <dl class="det-list">
                     @if (Model.Ver("empresa")) { <div class="det-row"><dt>@L["Col_ContactCompany"]</dt><dd>@(p.EmpresaContacto ?? "-")</dd></div> }
+                    @if (Model.Ver("contratista")) { <div class="det-row"><dt>@L["Col_Contractor"]</dt><dd>@(p.Contratista ?? "-")</dd></div> }
                     @if (Model.Ver("nombre")) { <div class="det-row"><dt>@L["Col_Name"]</dt><dd>@(p.NombreContacto ?? "-")</dd></div> }
                     @if (Model.Ver("email"))
                     {

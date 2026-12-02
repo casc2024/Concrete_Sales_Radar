@@ -13,6 +13,15 @@ public class DashboardViewModel
     public string? Antiguedad { get; set; }   // new | active | mature
     public string? Contacto { get; set; }       // yes | no
 
+    /// <summary>Categoría de obra seleccionada en el pipeline (filtra solo la tabla). Vacío = todas.</summary>
+    public string? Categoria { get; set; }
+
+    /// <summary>
+    /// Modo "empresas buscando concreto": contratistas/empresas con contacto (teléfono o email),
+    /// obra aún disponible (con fecha de inicio próxima/reciente, en proceso de permisos).
+    /// </summary>
+    public bool SoloBuscandoConcreto { get; set; }
+
     public List<Proyecto> Proyectos { get; set; } = new();
 
     /// <summary>Campos de la grilla que este usuario puede ver, según su membresía.</summary>
@@ -38,6 +47,12 @@ public class DashboardViewModel
     // Agregados
     public List<(string Tipo, int Cantidad)> PorTipo { get; set; } = new();
     public List<(string Categoria, int Cantidad)> PorCategoria { get; set; } = new();
+
+    /// <summary>Volumen (yardas) por categoría de obra + su % del total, para las barras del pipeline.</summary>
+    public List<(string Categoria, int Yardas, int Pct)> PorCategoriaYardas { get; set; } = new();
+
+    /// <summary>Obras dadas de alta hoy (para el indicador "+N hoy" de Obras encontradas).</summary>
+    public int NuevasHoy { get; set; }
     public int PrioridadAlta { get; set; }
     public int PrioridadMedia { get; set; }
     public int PrioridadBaja { get; set; }

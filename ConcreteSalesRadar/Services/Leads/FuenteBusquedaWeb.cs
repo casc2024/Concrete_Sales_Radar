@@ -76,14 +76,21 @@ public class FuenteBusquedaWeb : IFuenteProyectos
         if (_opc.ConsultasWeb.Count > 0)
             return _opc.ConsultasWeb.Select(q => q.Replace("{region}", region)).ToList();
 
+        // Consultas orientadas a SUMINISTRO de concreto premezclado: proyectos que necesitan
+        // entregas de concreto (losas residenciales, pavimentos industriales, muros de contención,
+        // estructuras comerciales), más obra vial TxDOT y vertidos en clima frío/invierno.
         return new List<string>
         {
-            $"new residential development {region} lots groundbreaking",
-            $"new master planned community {region} developer homes",
-            $"multifamily apartment development approved {region}",
-            $"new industrial park warehouse development {region} construction",
-            $"data center development announced {region}",
-            $"new subdivision plat approved {region} homes"
+            $"new residential development {region} concrete slab foundation homes",
+            $"industrial warehouse construction {region} concrete floor slab paving",
+            $"retaining wall construction project {region} contractor bid",
+            $"new commercial building construction {region} concrete structure",
+            $"TxDOT concrete paving project bid {region} ready mix",
+            $"municipal concrete pavement project {region} contractor bid",
+            $"parking lot construction {region} concrete paving project",
+            $"winter cold weather concrete pour project {region} construction",
+            $"concrete subcontractor {region} bidding commercial construction project",
+            $"concrete contractor awarded project {region} ready mix supplier"
         };
     }
 

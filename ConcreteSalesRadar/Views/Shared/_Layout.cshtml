@@ -14,7 +14,8 @@
     var actMembresias = cc == "Admin" && (ca is "Membresias" or "EditarMembresia" or "CrearMembresia");
     var actPagos = cc == "Admin" && ca == "Pagos";
     var actPanel = cc == "Admin" && ca == "Index";
-    var actDashboard = cc == "Dashboard";
+    var actDashboard = cc == "Dashboard" && ca != "BuscandoConcreto";
+    var actBuscando = cc == "Dashboard" && ca == "BuscandoConcreto";
     var actSuscripcion = cc == "Suscripcion";
     var actInicio = cc == "Home";
 }
@@ -83,6 +84,7 @@ else if (esAdmin)
             </a>
             <nav class="sidebar-nav">
                 <a class="@(actDashboard ? "active" : "")" asp-controller="Dashboard" asp-action="Index">📊 @L["Nav_Dashboard"]</a>
+                <a class="@(actBuscando ? "active" : "")" asp-controller="Dashboard" asp-action="BuscandoConcreto">🏗️ @L["Nav_SeekingConcrete"]</a>
                 <a class="@(actSuscripcion ? "active" : "")" asp-controller="Suscripcion" asp-action="Index">💳 @L["Nav_Membership"]</a>
                 <div class="sidebar-section">@L["Nav_Admin"]</div>
                 <a class="@(actPanel ? "active" : "")" asp-controller="Admin" asp-action="Index">🧭 @L["Adm_Title"]</a>

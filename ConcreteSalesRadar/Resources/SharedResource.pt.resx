@@ -286,10 +286,10 @@
     <value>Ir para o painel</value>
   </data>
   <data name="Dash_Title" xml:space="preserve">
-    <value>Localizador de obras</value>
+    <value>Buscador Inteligente de Obras e Licenças</value>
   </data>
   <data name="Dash_Sub" xml:space="preserve">
-    <value>Prospecção de obras e clientes potenciais para venda de concreto usinado.</value>
+    <value>Detecção precoce de licenças civis, lajes e fornecimento estrutural de concreto usinado.</value>
   </data>
   <data name="Dash_SearchTitle" xml:space="preserve">
     <value>Buscar oportunidades</value>
@@ -446,6 +446,18 @@
   </data>
   <data name="Col_ContactCompany" xml:space="preserve">
     <value>Empresa de contato</value>
+  </data>
+  <data name="Col_Contractor" xml:space="preserve">
+    <value>Empreiteiro</value>
+  </data>
+  <data name="Nav_SeekingConcrete" xml:space="preserve">
+    <value>Procurando concreto</value>
+  </data>
+  <data name="Seeking_Title" xml:space="preserve">
+    <value>Empresas procurando concreto</value>
+  </data>
+  <data name="Seeking_Hint" xml:space="preserve">
+    <value>Empreiteiros e empresas com contato (telefone ou e-mail) e obra ainda disponível — com data de início e em processo de licenciamento.</value>
   </data>
   <data name="Col_Name" xml:space="preserve">
     <value>Nome</value>
@@ -1031,5 +1043,293 @@
   </data>
   <data name="Adm_PaidFlag" xml:space="preserve">
     <value>Assinatura paga</value>
+  </data>
+  <data name="Dash_Kicker" xml:space="preserve">
+    <value>Módulo satélite</value>
+  </data>
+  <data name="Dash_Radius" xml:space="preserve">
+    <value>Raio</value>
+  </data>
+  <data name="Dash_Today" xml:space="preserve">
+    <value>hoje</value>
+  </data>
+  <data name="Dash_CapExNote" xml:space="preserve">
+    <value>Avaliação confirmada por licença</value>
+  </data>
+  <data name="Dash_DemandLabel" xml:space="preserve">
+    <value>Demanda de concreto (est.)</value>
+  </data>
+  <data name="Dash_DemandNote" xml:space="preserve">
+    <value>Volume estimado em jardas cúbicas</value>
+  </data>
+  <data name="Dash_HotNote" xml:space="preserve">
+    <value>Score &gt; 75 · contratos abertos</value>
+  </data>
+  <data name="Dash_ContactNote" xml:space="preserve">
+    <value>Contatos verificados de obra e compras</value>
+  </data>
+  <data name="Dash_FilterConsole" xml:space="preserve">
+    <value>Console de filtragem de obras</value>
+  </data>
+  <data name="Dash_ResetFilters" xml:space="preserve">
+    <value>Redefinir filtros</value>
+  </data>
+  <data name="Dash_ScanBtn" xml:space="preserve">
+    <value>Escanear obras</value>
+  </data>
+  <data name="Dash_ActiveFilters" xml:space="preserve">
+    <value>Filtros ativos</value>
+  </data>
+  <data name="Dash_PipelineVolNote" xml:space="preserve">
+    <value>Volume em jardas cúbicas (yd³)</value>
+  </data>
+  <data name="Dash_Prospects" xml:space="preserve">
+    <value>Prospects</value>
+  </data>
+  <data name="Dash_DetectedList" xml:space="preserve">
+    <value>Lista de obras detectadas</value>
+  </data>
+  <data name="Dash_ColScore" xml:space="preserve">
+    <value>Score</value>
+  </data>
+  <data name="Dash_ColProjectLoc" xml:space="preserve">
+    <value>Obra e localização</value>
+  </data>
+  <data name="Dash_ColCategoryPhase" xml:space="preserve">
+    <value>Categoria e fase</value>
+  </data>
+  <data name="Dash_ColVolume" xml:space="preserve">
+    <value>Volume est.</value>
+  </data>
+  <data name="Dash_ColContact" xml:space="preserve">
+    <value>Contato direto</value>
+  </data>
+  <data name="Pay_Title2" xml:space="preserve">
+    <value>Pagamentos e Conciliação Stripe</value>
+  </data>
+  <data name="Pay_IncomeMonth" xml:space="preserve">
+    <value>Receita do mês</value>
+  </data>
+  <data name="Pay_SuccessRate" xml:space="preserve">
+    <value>Taxa de sucesso</value>
+  </data>
+  <data name="Pay_LastCharge" xml:space="preserve">
+    <value>Última cobrança</value>
+  </data>
+  <data name="Pay_Gateway" xml:space="preserve">
+    <value>Gateway ativo</value>
+  </data>
+  <data name="Pay_TxToday" xml:space="preserve">
+    <value>transações hoje</value>
+  </data>
+  <data name="Pay_Rejected" xml:space="preserve">
+    <value>cobranças recusadas</value>
+  </data>
+  <data name="Pay_Connected" xml:space="preserve">
+    <value>Conectado</value>
+  </data>
+  <data name="Pay_NotConfigured" xml:space="preserve">
+    <value>Não configurado</value>
+  </data>
+  <data name="Pay_LiveMode" xml:space="preserve">
+    <value>Modo ao vivo</value>
+  </data>
+  <data name="Pay_TestMode" xml:space="preserve">
+    <value>Modo de teste</value>
+  </data>
+  <data name="Pay_SearchPh" xml:space="preserve">
+    <value>Buscar por e-mail, usuário ou referência Stripe…</value>
+  </data>
+  <data name="Pay_AllPlans" xml:space="preserve">
+    <value>Todos os planos</value>
+  </data>
+  <data name="Pay_AllStatuses" xml:space="preserve">
+    <value>Todos os estados</value>
+  </data>
+  <data name="Pay_Integration" xml:space="preserve">
+    <value>Integração Stripe</value>
+  </data>
+  <data name="Pay_WebhookSecret" xml:space="preserve">
+    <value>Segredo de webhook</value>
+  </data>
+  <data name="Pay_Configured" xml:space="preserve">
+    <value>Configurado</value>
+  </data>
+  <data name="Pay_Missing" xml:space="preserve">
+    <value>Ausente</value>
+  </data>
+  <data name="Pay_Showing" xml:space="preserve">
+    <value>Mostrando</value>
+  </data>
+  <data name="Pay_FilterBtn" xml:space="preserve">
+    <value>Filtrar</value>
+  </data>
+  <data name="AdmU_Breadcrumb" xml:space="preserve">
+    <value>Console central · Diretório corporativo</value>
+  </data>
+  <data name="AdmU_Registered" xml:space="preserve">
+    <value>Total registrados</value>
+  </data>
+  <data name="AdmU_ThisMonth" xml:space="preserve">
+    <value>este mês</value>
+  </data>
+  <data name="AdmU_ActiveSubs" xml:space="preserve">
+    <value>Assinaturas ativas</value>
+  </data>
+  <data name="AdmU_AtRisk" xml:space="preserve">
+    <value>Vencidas / em risco</value>
+  </data>
+  <data name="AdmU_RequiresPay" xml:space="preserve">
+    <value>Requer pagamento</value>
+  </data>
+  <data name="AdmU_EmailVerif" xml:space="preserve">
+    <value>Verificação de e-mail</value>
+  </data>
+  <data name="AdmU_Validated" xml:space="preserve">
+    <value>validadas</value>
+  </data>
+  <data name="AdmU_ColUserContact" xml:space="preserve">
+    <value>Usuário / contato</value>
+  </data>
+  <data name="AdmU_ColRole" xml:space="preserve">
+    <value>Papel no sistema</value>
+  </data>
+  <data name="AdmU_ColMembership" xml:space="preserve">
+    <value>Assinatura</value>
+  </data>
+  <data name="AdmU_ColPayStatus" xml:space="preserve">
+    <value>Estado de pagamento</value>
+  </data>
+  <data name="AdmU_ColValidity" xml:space="preserve">
+    <value>Vigência e renovação</value>
+  </data>
+  <data name="AdmU_Paid" xml:space="preserve">
+    <value>Pago</value>
+  </data>
+  <data name="AdmU_Unpaid" xml:space="preserve">
+    <value>Não pago</value>
+  </data>
+  <data name="AdmU_NoPlan" xml:space="preserve">
+    <value>Sem plano</value>
+  </data>
+  <data name="AdmU_NoExpiry" xml:space="preserve">
+    <value>Sem vencimento</value>
+  </data>
+  <data name="AdmU_AutoRenew" xml:space="preserve">
+    <value>Renovação automática</value>
+  </data>
+  <data name="AdmU_WillCancel" xml:space="preserve">
+    <value>Cancela no fim</value>
+  </data>
+  <data name="AdmU_Acquired" xml:space="preserve">
+    <value>Adquirido</value>
+  </data>
+  <data name="AdmU_AccessRoles" xml:space="preserve">
+    <value>Acesso e papéis</value>
+  </data>
+  <data name="AdmU_Admins" xml:space="preserve">
+    <value>administradores</value>
+  </data>
+  <data name="AdmU_Operators" xml:space="preserve">
+    <value>operadores</value>
+  </data>
+  <data name="AdmU_LoadedAccounts" xml:space="preserve">
+    <value>contas carregadas</value>
+  </data>
+  <data name="AdmU_SearchPh" xml:space="preserve">
+    <value>ex. Christian, casc172, Pérez…</value>
+  </data>
+  <data name="AdmU_Edit" xml:space="preserve">
+    <value>Editar</value>
+  </data>
+  <data name="AdmU_Verified" xml:space="preserve">
+    <value>Verificado</value>
+  </data>
+  <data name="AdmU_Base" xml:space="preserve">
+    <value>Base de contas ativas</value>
+  </data>
+  <data name="Sub_Kicker" xml:space="preserve">
+    <value>Assinatura &amp; licenças</value>
+  </data>
+  <data name="Sub_Users" xml:space="preserve">
+    <value>Usuários</value>
+  </data>
+  <data name="Sub_Expires" xml:space="preserve">
+    <value>Vence</value>
+  </data>
+  <data name="Sub_Regularize" xml:space="preserve">
+    <value>Regularizar no Stripe</value>
+  </data>
+  <data name="Sub_StripeConn" xml:space="preserve">
+    <value>Conexão Stripe</value>
+  </data>
+  <data name="AdmM_Kicker" xml:space="preserve">
+    <value>Catálogo de planos</value>
+  </data>
+  <data name="AdmM_StripeMode" xml:space="preserve">
+    <value>Modo Stripe</value>
+  </data>
+  <data name="AdmM_ActivePlans" xml:space="preserve">
+    <value>Planos ativos</value>
+  </data>
+  <data name="AdmM_InCatalog" xml:space="preserve">
+    <value>no catálogo</value>
+  </data>
+  <data name="AdmM_TotalSubs" xml:space="preserve">
+    <value>Assinaturas ativas</value>
+  </data>
+  <data name="AdmM_Top" xml:space="preserve">
+    <value>Top</value>
+  </data>
+  <data name="AdmM_ARPU" xml:space="preserve">
+    <value>Receita média por conta</value>
+  </data>
+  <data name="AdmM_PerActiveSub" xml:space="preserve">
+    <value>por assinatura ativa</value>
+  </data>
+  <data name="AdmM_MRR" xml:space="preserve">
+    <value>Receita recorrente (MRR)</value>
+  </data>
+  <data name="AdmM_ARR" xml:space="preserve">
+    <value>ARR projetado</value>
+  </data>
+  <data name="AdmM_ColSpec" xml:space="preserve">
+    <value>Plano e especificação</value>
+  </data>
+  <data name="AdmM_ColSubs" xml:space="preserve">
+    <value>Assinantes</value>
+  </data>
+  <data name="AdmM_Seats" xml:space="preserve">
+    <value>assentos</value>
+  </data>
+  <data name="AdmM_Recommended" xml:space="preserve">
+    <value>Recomendado</value>
+  </data>
+  <data name="AdmM_Custom" xml:space="preserve">
+    <value>Sob medida</value>
+  </data>
+  <data name="AdmM_Matrix" xml:space="preserve">
+    <value>Matriz de benefícios por nível</value>
+  </data>
+  <data name="AdmM_MatrixSub" xml:space="preserve">
+    <value>Capacidades incluídas em cada nível comercial, conforme a configuração real de cada plano.</value>
+  </data>
+  <data name="AdmM_Showing" xml:space="preserve">
+    <value>Mostrando</value>
+  </data>
+  <data name="AdmM_Of" xml:space="preserve">
+    <value>de</value>
+  </data>
+  <data name="AdmM_Webhook" xml:space="preserve">
+    <value>Webhook do Stripe</value>
+  </data>
+  <data name="Dash_AllCategories" xml:space="preserve">
+    <value>Ver todas</value>
+  </data>
+  <data name="Dash_CategoryFiltering" xml:space="preserve">
+    <value>Filtrando a tabela por esta categoria</value>
+  </data>
+  <data name="Dash_FilterByCategory" xml:space="preserve">
+    <value>Filtrar a tabela por esta categoria</value>
   </data>
 </root>

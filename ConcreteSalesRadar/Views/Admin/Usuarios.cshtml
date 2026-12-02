@@ -1,12 +1,27 @@
 @model AdminUsuariosViewModel
 @{
     ViewData["Title"] = L["Adm_UsersTitle"].Value;
-    var hoy = DateTime.UtcNow.Date;
+    var ahora = DateTime.UtcNow;
+    string Iniciales(Usuario u)
+    {
+        var a = string.IsNullOrWhiteSpace(u.Nombre) ? "" : u.Nombre.Trim()[..1];
+        var b = string.IsNullOrWhiteSpace(u.Apellido) ? "" : u.Apellido.Trim()[..1];
+        var ini = (a + b).ToUpperInvariant();
+        return string.IsNullOrWhiteSpace(ini) ? "?" : ini;
+    }
+    bool Activa(Usuario u) => u.MembresiaId != null && u.MembresiaPagada && (u.MembresiaFin == null || u.MembresiaFin >= ahora);
 }
+
 <div class="app-main">
     <div class="container-xl">
-        <h1 class="page-title">@L["Adm_UsersTitle"]</h1>
-        <p class="page-sub">@L["Adm_UsersListSub"]</p>
+        <div class="rk-head">
+            <div>
+                <div class="rk-kicker">🗂️ @L["AdmU_Breadcrumb"]</div>
+                <h1 class="page-title rk-title">@L["Adm_UsersTitle"]</h1>
+                <p class="page-sub">@L["Adm_UsersListSub"]</p>
+            </div>
+            <span class="rk-status on">● @Model.TotalRegistrados @L["AdmU_LoadedAccounts"]</span>
+        </div>
 
         <div class="app-tabs">
             <a class="active" asp-action="Usuarios">@L["Adm_TabUsers"]</a>
@@ -19,90 +34,159 @@
             <div class="alert alert-success">@TempData["Exito"]</div>
         }
 
+        <!-- KPIs -->
+        <div class="rk-kpis rk-kpis--4">
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">🪪</span></div>
+                <strong>@Model.TotalRegistrados</strong>
+                <span class="rk-kpi-lbl">@L["AdmU_Registered"]</span>
+                @if (Model.NuevosMes > 0)
+                {
+                    <span class="rk-kpi-sub rk-up">+@Model.NuevosMes @L["AdmU_ThisMonth"]</span>
+                }
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">✅</span></div>
+                <strong>@Model.SuscripcionesActivas</strong>
+                <span class="rk-kpi-lbl">@L["AdmU_ActiveSubs"]</span>
+                @if (Model.PlanesActivos.Any())
+                {
+                    <span class="rk-kpi-sub">@string.Join(" · ", Model.PlanesActivos)</span>
+                }
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">⚠️</span></div>
+                <strong>@Model.VencidasEnRiesgo</strong>
+                <span class="rk-kpi-lbl">@L["AdmU_AtRisk"]</span>
+                @if (Model.VencidasEnRiesgo > 0)
+                {
+                    <span class="rk-kpi-sub" style="color:var(--amber)">@L["AdmU_RequiresPay"]</span>
+                }
+            </div>
+            <div class="rk-kpi rk-kpi--accent">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">✉️</span></div>
+                <strong>@Model.CorreoVerificadoPct%</strong>
+                <span class="rk-kpi-lbl">@L["AdmU_EmailVerif"]</span>
+                <span class="rk-kpi-sub">@Model.CorreoVerificadas / @Model.TotalRegistrados @L["AdmU_Validated"]</span>
+            </div>
+        </div>
+
         <!-- Filtros -->
-        <div class="card">
-            <h3 class="card-title">@L["AdmU_Filters"]</h3>
+        <div class="rk-card">
+            <div class="rk-card-head"><h3>@L["AdmU_Filters"]</h3><a class="rk-reset" asp-action="Usuarios">@L["AdmU_Clear"]</a></div>
             <form asp-action="Usuarios" method="get">
-                <div class="filter-grid">
-                    <div>
-                        <label>@L["F_Nombre"]</label>
-                        <input class="form-control" name="Nombre" value="@Model.Nombre" maxlength="50" />
+                <div class="rk-filter-grid" style="grid-template-columns:1.6fr 1fr 1fr 1fr 1fr auto">
+                    <div class="rk-field">
+                        <label>@L["Adm_Col_Name"] · @L["Adm_Col_Email"]</label>
+                        <input class="rk-input" name="Buscar" value="@Model.Buscar" placeholder="@L["AdmU_SearchPh"]" />
                     </div>
-                    <div>
-                        <label>@L["F_Apellido"]</label>
-                        <input class="form-control" name="Apellido" value="@Model.Apellido" maxlength="50" />
-                    </div>
-                    <div>
+                    <div class="rk-field">
                         <label>@L["F_Compania"]</label>
-                        <input class="form-control" name="Compania" value="@Model.Compania" maxlength="50" />
+                        <input class="rk-input" name="Compania" value="@Model.Compania" maxlength="50" />
                     </div>
-                    <div>
+                    <div class="rk-field">
+                        <label>@L["AdmU_ColMembership"]</label>
+                        <select class="rk-input" name="Plan">
+                            <option value="">@L["Pay_AllPlans"]</option>
+                            @foreach (var pl in Model.Planes)
+                            {
+                                <option value="@pl" selected="@(Model.Plan == pl)">@pl</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="rk-field">
                         <label>@L["AdmU_DateFrom"]</label>
-                        <input class="form-control" type="date" name="FechaDesde" value="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))" />
+                        <input class="rk-input" type="date" name="FechaDesde" value="@(Model.FechaDesde?.ToString("yyyy-MM-dd"))" />
                     </div>
-                    <div>
+                    <div class="rk-field">
                         <label>@L["AdmU_DateTo"]</label>
-                        <input class="form-control" type="date" name="FechaHasta" value="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))" />
+                        <input class="rk-input" type="date" name="FechaHasta" value="@(Model.FechaHasta?.ToString("yyyy-MM-dd"))" />
                     </div>
-                    <div class="filter-actions">
-                        <button type="submit" class="btn btn-primary">@L["AdmU_Search"]</button>
-                        <a class="btn btn-ghost" asp-action="Usuarios">@L["AdmU_Clear"]</a>
+                    <div class="rk-field rk-field--btn">
+                        <button type="submit" class="rk-btn rk-btn--primary">🔎 @L["AdmU_Search"]</button>
                     </div>
                 </div>
             </form>
         </div>
 
-        <div class="card">
-            <div class="tablewrap">
-                <table class="data" style="min-width:1200px">
+        <!-- Tabla -->
+        <div class="rk-card">
+            <div class="rk-card-head">
+                <h3>@L["AdmU_Base"]</h3>
+                <span class="rk-head-note">@Model.Usuarios.Count @L["AdmU_LoadedAccounts"]</span>
+            </div>
+            <div class="rk-tablewrap">
+                <table class="rk-table" style="min-width:1040px">
                     <thead>
                         <tr>
-                            <th>@L["Adm_Col_Name"]</th><th>@L["F_Apellido"]</th><th>@L["Adm_Col_Company"]</th><th>@L["Adm_Col_Email"]</th>
-                            <th>@L["Adm_Col_Role"]</th><th>@L["Adm_Col_Plan"]</th><th>@L["Adm_Col_Paid"]</th><th>@L["AdmU_Col_Purchase"]</th><th>@L["AdmU_Col_Validity"]</th>
-                            <th>@L["Adm_Col_Verified"]</th><th>@L["Adm_Col_Status"]</th><th>@L["Adm_Col_Registered"]</th><th>@L["Col_Actions"]</th>
+                            <th>@L["AdmU_ColUserContact"]</th>
+                            <th>@L["Adm_Col_Company"]</th>
+                            <th>@L["AdmU_ColRole"]</th>
+                            <th>@L["AdmU_ColMembership"]</th>
+                            <th>@L["AdmU_ColPayStatus"]</th>
+                            <th>@L["AdmU_ColValidity"]</th>
+                            <th class="rk-th-act">@L["Col_Actions"]</th>
                         </tr>
                     </thead>
                     <tbody>
                         @foreach (var u in Model.Usuarios)
                         {
                             <tr>
-                                <td><b>@u.Nombre</b></td>
-                                <td>@u.Apellido</td>
-                                <td>@u.Compania</td>
-                                <td>@u.Correo</td>
-                                <td>@(u.Rol?.Nombre ?? "-")</td>
-                                <td>@(u.Membresia?.Nombre ?? "-")</td>
-                                <td>@if (u.MembresiaPagada) { <span class="pill on">@L["Adm_Yes"]</span> } else { <span class="pill off">@L["Adm_No"]</span> }</td>
-                                <td>@(u.MembresiaInicio?.ToString("yyyy-MM-dd") ?? "-")</td>
                                 <td>
-                                    @if (u.MembresiaFin is null)
+                                    <div class="rk-user">
+                                        <span class="rk-avatar">@Iniciales(u)</span>
+                                        <div>
+                                            <div class="rk-contact-name">
+                                                @u.NombreCompleto
+                                                @if (u.CorreoConfirmado)
+                                                {
+                                                    <span class="rk-verified" title="@L["AdmU_Verified"]">✔</span>
+                                                }
+                                            </div>
+                                            <div class="rk-sub">@u.Correo</div>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td>@(string.IsNullOrWhiteSpace(u.Compania) ? "—" : u.Compania)</td>
+                                <td>
+                                    @if (u.Rol?.Nombre == Roles.Administrador)
                                     {
-                                        <text>-</text>
+                                        <span class="rk-status on">@u.Rol?.Nombre</span>
                                     }
                                     else
                                     {
-                                        var fin = u.MembresiaFin.Value.Date;
-                                        var dias = (fin - hoy).Days;
-                                        <div>@fin.ToString("yyyy-MM-dd")</div>
-                                        @if (dias >= 0)
-                                        {
-                                            <span class="pill on">@L["AdmU_DaysLeft", dias]</span>
-                                        }
-                                        else
-                                        {
-                                            <span class="pill off">@L["AdmU_Expired"]</span>
-                                        }
+                                        <span class="rk-cat">@(u.Rol?.Nombre ?? "—")</span>
                                     }
                                 </td>
-                                <td>@if (u.CorreoConfirmado) { <span class="pill on">@L["Adm_Yes"]</span> } else { <span class="pill off">@L["Adm_No"]</span> }</td>
-                                <td>@if (u.Activo) { <span class="pill on">@L["Adm_Active"]</span> } else { <span class="pill off">@L["Adm_Inactive"]</span> }</td>
-                                <td>@u.FechaRegistro.ToString("yyyy-MM-dd")</td>
-                                <td class="actions-cell">
-                                    <a class="btn btn-ghost btn-sm" asp-action="EditarUsuario" asp-route-id="@u.Id">@L["Act_Edit"]</a>
-                                    <form asp-action="EliminarUsuario" asp-route-id="@u.Id" method="post" onsubmit="return confirm('@L["Confirm_DeleteUser"]');" style="margin:0">
-                                        @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-danger btn-sm">X</button>
-                                    </form>
+                                <td>@(u.Membresia?.Nombre ?? "—")</td>
+                                <td>
+                                    @if (u.MembresiaId == null)
+                                    {
+                                        <span class="rk-cat">@L["AdmU_NoPlan"]</span>
+                                    }
+                                    else if (Activa(u))
+                                    {
+                                        <span class="rk-status on">● @L["AdmU_Paid"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rk-status off">● @L["AdmU_Unpaid"]</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="rk-contact-name">@(u.MembresiaFin?.ToString("dd MMM yyyy") ?? L["AdmU_NoExpiry"].Value)</div>
+                                    <div class="rk-sub">
+                                        @if (u.CancelacionProgramada) { <text>@L["AdmU_WillCancel"]</text> }
+                                        else if (!string.IsNullOrWhiteSpace(u.StripeSubscriptionId)) { <text>@L["AdmU_AutoRenew"]</text> }
+                                        else { <text>—</text> }
+                                    </div>
+                                    @if (u.MembresiaInicio.HasValue)
+                                    {
+                                        <div class="rk-sub rk-src">@L["AdmU_Acquired"]: @u.MembresiaInicio.Value.ToString("dd MMM yyyy")</div>
+                                    }
+                                </td>
+                                <td class="rk-th-act">
+                                    <a class="rk-btn rk-btn--sm rk-btn--primary" asp-action="EditarUsuario" asp-route-id="@u.Id">@L["AdmU_Edit"]</a>
                                 </td>
                             </tr>
                         }
@@ -110,8 +194,30 @@
                 </table>
                 @if (!Model.Usuarios.Any())
                 {
-                    <div class="empty">@L["Adm_NoUsers"]</div>
+                    <div class="rk-empty">@L["Adm_NoUsers"]</div>
                 }
+            </div>
+        </div>
+
+        <!-- Info real (sin telemetría inventada) -->
+        <div class="rk-panels">
+            <div class="rk-card">
+                <div class="rk-card-head"><h3>@L["AdmU_AccessRoles"]</h3></div>
+                <div class="rk-bars">
+                    <div class="rk-bar-row" style="grid-template-columns:1fr auto;align-items:center">
+                        <span class="rk-bar-name">@Model.Admins @L["AdmU_Admins"]</span>
+                        <span class="rk-cat">@Model.Operadores @L["AdmU_Operators"]</span>
+                    </div>
+                </div>
+            </div>
+            <div class="rk-card">
+                <div class="rk-card-head"><h3>@L["AdmU_AtRisk"]</h3></div>
+                <div class="rk-bars">
+                    <div class="rk-bar-row" style="grid-template-columns:1fr auto;align-items:center">
+                        <span class="rk-bar-name">@L["AdmU_RequiresPay"]</span>
+                        <span class="rk-status @(Model.VencidasEnRiesgo > 0 ? "off" : "on")">@Model.VencidasEnRiesgo</span>
+                    </div>
+                </div>
             </div>
         </div>
     </div>

@@ -125,6 +125,7 @@ public class PoblarProyectosJob
                 Yardas = lead.Yardas,
                 YardasReportadas = lead.YardasReportadas,
                 EmpresaContacto = Cortar(lead.EmpresaContacto, 200),
+                Contratista = Cortar(lead.Contratista, 200),
                 NombreContacto = Cortar(lead.NombreContacto, 120),
                 Email = Cortar(lead.Email, 120),
                 Telefono = Cortar(lead.Telefono, 50),

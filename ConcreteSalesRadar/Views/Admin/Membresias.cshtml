@@ -1,11 +1,22 @@
-@model List<Membresia>
+@model MembresiasAdminViewModel
 @{
     ViewData["Title"] = L["Adm_PlansTitle"].Value;
 }
+
 <div class="app-main">
     <div class="container-xl">
-        <h1 class="page-title">@L["Adm_PlansTitle"]</h1>
-        <p class="page-sub">@L["Adm_PlansListSub"]</p>
+        <div class="rk-head">
+            <div>
+                <div class="rk-kicker">🏷️ @L["AdmM_Kicker"]</div>
+                <h1 class="page-title rk-title">@L["Adm_PlansTitle"]</h1>
+                <p class="page-sub">@L["Adm_PlansListSub"]</p>
+            </div>
+            <span class="rk-status @(Model.StripeConfigurado ? "on" : "off")">
+                ● @L["AdmM_StripeMode"]: @(Model.StripeConfigurado
+                    ? (Model.EsModoVivo ? L["Pay_LiveMode"] : L["Pay_TestMode"])
+                    : L["Pay_NotConfigured"])
+            </span>
+        </div>
 
         <div class="app-tabs">
             <a asp-action="Usuarios">@L["Adm_TabUsers"]</a>
@@ -22,38 +33,184 @@
             <div class="alert alert-error">@TempData["Error"]</div>
         }
 
-        <div style="margin-bottom:14px">
-            <a class="btn btn-primary" asp-action="CrearMembresia">@L["Adm_NewPlan"]</a>
+        <!-- KPIs reales -->
+        <div class="rk-kpis rk-kpis--4">
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">🏷️</span></div>
+                <strong>@Model.PlanesActivos</strong>
+                <span class="rk-kpi-lbl">@L["AdmM_ActivePlans"]</span>
+                <span class="rk-kpi-sub">@Model.TotalPlanes @L["AdmM_InCatalog"]</span>
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">✅</span></div>
+                <strong>@Model.SuscripcionesTotales</strong>
+                <span class="rk-kpi-lbl">@L["AdmM_TotalSubs"]</span>
+                @if (!string.IsNullOrEmpty(Model.PlanPopular))
+                {
+                    <span class="rk-kpi-sub">@L["AdmM_Top"]: @Model.PlanPopular</span>
+                }
+            </div>
+            <div class="rk-kpi">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">👥</span></div>
+                <strong>$@Model.Arpu.ToString("N0")</strong>
+                <span class="rk-kpi-lbl">@L["AdmM_ARPU"]</span>
+                <span class="rk-kpi-sub">@L["AdmM_PerActiveSub"]</span>
+            </div>
+            <div class="rk-kpi rk-kpi--accent">
+                <div class="rk-kpi-top"><span class="rk-kpi-ic">💰</span></div>
+                <strong>$@Model.Mrr.ToString("N0")</strong>
+                <span class="rk-kpi-lbl">@L["AdmM_MRR"]</span>
+                <span class="rk-kpi-sub">@L["AdmM_ARR"]: $@Model.Arr.ToString("N0")</span>
+            </div>
         </div>
 
-        <div class="card">
-            <div class="tablewrap">
-                <table class="data" style="min-width:800px">
+        <div style="margin:4px 0 16px">
+            <a class="rk-btn rk-btn--primary" asp-action="CrearMembresia">➕ @L["Adm_NewPlan"]</a>
+        </div>
+
+        <!-- Catálogo de planes -->
+        <div class="rk-card">
+            <div class="rk-card-head">
+                <h3>@L["Adm_PlansTitle"]</h3>
+                <span class="rk-head-note">@L["AdmM_Showing"] @Model.Planes.Count @L["AdmM_Of"] @Model.TotalPlanes</span>
+            </div>
+            <div class="rk-tablewrap">
+                <table class="rk-table" style="min-width:980px">
                     <thead>
-                        <tr><th>@L["Adm_Col_Order"]</th><th>@L["Adm_Col_PlanName"]</th><th>@L["Adm_Col_Price"]</th><th>@L["Adm_Col_MaxUsers"]</th><th>@L["Adm_Col_Popular"]</th><th>@L["Adm_Col_ActivePlan"]</th><th>@L["Col_Actions"]</th></tr>
+                        <tr>
+                            <th>#</th>
+                            <th>@L["AdmM_ColSpec"]</th>
+                            <th>@L["Adm_Col_Price"]</th>
+                            <th>@L["Adm_Col_MaxUsers"]</th>
+                            <th>@L["AdmM_ColSubs"]</th>
+                            <th>@L["Adm_Col_ActivePlan"]</th>
+                            <th class="rk-th-act">@L["Col_Actions"]</th>
+                        </tr>
                     </thead>
                     <tbody>
-                        @foreach (var m in Model)
+                        @foreach (var f in Model.Planes)
                         {
+                            var p = f.Plan;
                             <tr>
-                                <td>@m.Orden</td>
-                                <td><b>@m.Nombre</b></td>
-                                <td>@(m.PrecioMensual > 0 ? $"${m.PrecioMensual:0}" : L["Pricing_Contact"].Value)</td>
-                                <td>@m.MaxUsuarios</td>
-                                <td>@if (m.EsPopular) { <span class="pill on">@L["Adm_Yes"]</span> } else { <span class="muted">—</span> }</td>
-                                <td>@if (m.Activa) { <span class="pill on">@L["Adm_Yes"]</span> } else { <span class="pill off">@L["Adm_No"]</span> }</td>
-                                <td class="actions-cell">
-                                    <a class="btn btn-ghost btn-sm" asp-action="EditarMembresia" asp-route-id="@m.Id">@L["Act_Edit"]</a>
-                                    <form asp-action="EliminarMembresia" asp-route-id="@m.Id" method="post" onsubmit="return confirm('@L["Confirm_DeletePlan"]');" style="margin:0">
+                                <td><span class="rk-cat">@p.Orden</span></td>
+                                <td>
+                                    <div class="rk-contact-name">
+                                        @p.Nombre
+                                        @if (p.EsPopular)
+                                        {
+                                            <span class="rk-verified" title="@L["AdmM_Recommended"]">★</span>
+                                        }
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(p.Descripcion))
+                                    {
+                                        <div class="rk-sub">@p.Descripcion</div>
+                                    }
+                                    @if (!string.IsNullOrWhiteSpace(p.StripePriceId))
+                                    {
+                                        <div class="rk-sub rk-src">Stripe: @p.StripePriceId</div>
+                                    }
+                                </td>
+                                <td>
+                                    @if (p.PrecioMensual > 0)
+                                    {
+                                        <strong>$@p.PrecioMensual.ToString("0")</strong> <span class="rk-sub">@L["Pricing_PerMonth"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rk-cat">@L["AdmM_Custom"]</span>
+                                    }
+                                </td>
+                                <td>@p.MaxUsuarios @L["AdmM_Seats"]</td>
+                                <td>
+                                    @if (f.Suscriptores > 0)
+                                    {
+                                        <span class="rk-status on">@f.Suscriptores</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rk-sub">0</span>
+                                    }
+                                </td>
+                                <td>
+                                    @if (p.Activa)
+                                    {
+                                        <span class="rk-status on">● @L["Adm_Yes"]</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="rk-status off">● @L["Adm_No"]</span>
+                                    }
+                                </td>
+                                <td class="rk-th-act">
+                                    <a class="rk-btn rk-btn--sm rk-btn--primary" asp-action="EditarMembresia" asp-route-id="@p.Id">@L["Act_Edit"]</a>
+                                    <form asp-action="EliminarMembresia" asp-route-id="@p.Id" method="post" onsubmit="return confirm('@L["Confirm_DeletePlan"]');" style="display:inline;margin:0">
                                         @Html.AntiForgeryToken()
-                                        <button type="submit" class="btn btn-danger btn-sm">X</button>
+                                        <button type="submit" class="rk-btn rk-btn--sm rk-btn--ghost">✕</button>
                                     </form>
                                 </td>
                             </tr>
                         }
                     </tbody>
                 </table>
+                @if (!Model.Planes.Any())
+                {
+                    <div class="rk-empty">@L["Adm_PlansListSub"]</div>
+                }
             </div>
         </div>
+
+        <!-- Matriz de beneficios por nivel (desde Caracteristicas reales) -->
+        <div class="rk-card-head"><h3 style="font-size:20px;color:var(--navy);margin:18px 0 4px">@L["AdmM_Matrix"]</h3></div>
+        <p class="page-sub" style="margin-top:0">@L["AdmM_MatrixSub"]</p>
+        <div class="rk-price-grid">
+            @foreach (var f in Model.Planes)
+            {
+                var p = f.Plan;
+                var esContacto = p.PrecioMensual <= 0;
+                <div class="rk-price-card @(p.EsPopular ? "popular" : "") @(esContacto ? "dark" : "")">
+                    @if (p.EsPopular)
+                    {
+                        <div class="rk-popular-tag">★ @L["Pricing_Popular"]</div>
+                    }
+                    <h4>@p.Nombre</h4>
+                    @if (!string.IsNullOrWhiteSpace(p.Descripcion))
+                    {
+                        <p class="rk-price-desc">@p.Descripcion</p>
+                    }
+                    @if (p.PrecioMensual > 0)
+                    {
+                        <div class="rk-price-amount">$@p.PrecioMensual.ToString("0") <small>@L["Pricing_PerMonth"]</small></div>
+                    }
+                    else
+                    {
+                        <div class="rk-price-contact">@L["AdmM_Custom"]</div>
+                    }
+                    <ul class="rk-feat">
+                        @foreach (var c in (p.Caracteristicas ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries))
+                        {
+                            <li>@c.Trim()</li>
+                        }
+                    </ul>
+                    <div class="rk-sub" style="margin-top:auto">
+                        @p.MaxUsuarios @L["AdmM_Seats"] · @f.Suscriptores @L["AdmM_ColSubs"].Value.ToLower()
+                    </div>
+                </div>
+            }
+        </div>
+
+        @if (Model.StripeConfigurado)
+        {
+            <div class="rk-card" style="margin-top:18px">
+                <div class="rk-card-head"><h3>@L["Pay_Integration"]</h3></div>
+                <div class="rk-bars">
+                    <div class="rk-bar-row" style="grid-template-columns:1fr auto;align-items:center">
+                        <span class="rk-bar-name">@L["AdmM_Webhook"]</span>
+                        <span class="rk-status @(Model.WebhookConfigurado ? "on" : "off")">
+                            @(Model.WebhookConfigurado ? L["Pay_Connected"] : L["Pay_NotConfigured"])
+                        </span>
+                    </div>
+                </div>
+            </div>
+        }
     </div>
 </div>

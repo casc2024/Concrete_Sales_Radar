@@ -41,12 +41,21 @@ public class AdminController : Controller
             .Include(u => u.Membresia)
             .AsQueryable();
 
+        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+        {
+            var b = filtro.Buscar.Trim();
+            q = q.Where(u => EF.Functions.ILike(u.Nombre, $"%{b}%")
+                || EF.Functions.ILike(u.Apellido, $"%{b}%")
+                || EF.Functions.ILike(u.Correo, $"%{b}%"));
+        }
         if (!string.IsNullOrWhiteSpace(filtro.Nombre))
             q = q.Where(u => EF.Functions.ILike(u.Nombre, $"%{filtro.Nombre.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(filtro.Apellido))
             q = q.Where(u => EF.Functions.ILike(u.Apellido, $"%{filtro.Apellido.Trim()}%"));
         if (!string.IsNullOrWhiteSpace(filtro.Compania))
             q = q.Where(u => EF.Functions.ILike(u.Compania, $"%{filtro.Compania.Trim()}%"));
+        if (!string.IsNullOrWhiteSpace(filtro.Plan))
+            q = q.Where(u => u.Membresia != null && u.Membresia.Nombre == filtro.Plan);
 
         // El rango de fechas se compara en UTC (la columna es timestamptz).
         if (filtro.FechaDesde.HasValue)
@@ -61,6 +70,28 @@ public class AdminController : Controller
         }
 
         filtro.Usuarios = await q.OrderByDescending(u => u.FechaRegistro).ToListAsync();
+
+        // --- KPIs reales (sobre TODOS los usuarios, no sobre el filtro) ---
+        var todos = await _db.Usuarios.Include(u => u.Rol).Include(u => u.Membresia).AsNoTracking().ToListAsync();
+        var ahora = DateTime.UtcNow;
+        bool Activa(Usuario u) => u.MembresiaId != null && u.MembresiaPagada
+            && (u.MembresiaFin == null || u.MembresiaFin >= ahora);
+        bool EnRiesgo(Usuario u) => u.MembresiaId != null
+            && (!u.MembresiaPagada || (u.MembresiaFin != null && u.MembresiaFin < ahora));
+
+        filtro.TotalRegistrados = todos.Count;
+        filtro.NuevosMes = todos.Count(u => u.FechaRegistro.Year == ahora.Year && u.FechaRegistro.Month == ahora.Month);
+        filtro.SuscripcionesActivas = todos.Count(Activa);
+        filtro.VencidasEnRiesgo = todos.Count(EnRiesgo);
+        filtro.CorreoVerificadas = todos.Count(u => u.CorreoConfirmado);
+        filtro.CorreoVerificadoPct = todos.Count == 0 ? 0 : (int)Math.Round(filtro.CorreoVerificadas * 100.0 / todos.Count);
+        filtro.Admins = todos.Count(u => u.Rol != null && u.Rol.Nombre == Roles.Administrador);
+        filtro.Operadores = todos.Count - filtro.Admins;
+        filtro.PlanesActivos = todos.Where(Activa).Where(u => u.Membresia != null)
+            .Select(u => u.Membresia!.Nombre).Distinct().OrderBy(x => x).ToList();
+        filtro.Planes = todos.Where(u => u.Membresia != null)
+            .Select(u => u.Membresia!.Nombre).Distinct().OrderBy(x => x).ToList();
+
         return View(filtro);
     }
 
@@ -122,7 +153,50 @@ public class AdminController : Controller
     public async Task<IActionResult> Membresias()
     {
         var planes = await _db.Membresias.OrderBy(m => m.Orden).ToListAsync();
-        return View(planes);
+        var usuarios = await _db.Usuarios.AsNoTracking().ToListAsync();
+        var ahora = DateTime.UtcNow;
+
+        bool Activa(Usuario u) =>
+            u.MembresiaId != null && u.MembresiaPagada &&
+            (u.MembresiaFin == null || u.MembresiaFin >= ahora);
+
+        var activos = usuarios.Where(Activa).ToList();
+        var porPlan = activos
+            .Where(u => u.MembresiaId != null)
+            .GroupBy(u => u.MembresiaId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var vm = new MembresiasAdminViewModel
+        {
+            Planes = planes
+                .Select(p => new MembresiasAdminViewModel.PlanFila
+                {
+                    Plan = p,
+                    Suscriptores = porPlan.TryGetValue(p.Id, out var n) ? n : 0
+                })
+                .ToList(),
+            TotalPlanes = planes.Count,
+            PlanesActivos = planes.Count(p => p.Activa),
+            SuscripcionesTotales = activos.Count,
+            StripeConfigurado = _stripe.EstaConfigurado,
+            EsModoVivo = _stripe.PublishableKey?.StartsWith("pk_live") ?? false,
+            WebhookConfigurado = !string.IsNullOrWhiteSpace(_stripe.WebhookSecret)
+        };
+
+        // MRR = suma de la cuota mensual de cada suscripción activa de pago.
+        vm.Mrr = planes.Sum(p => (porPlan.TryGetValue(p.Id, out var n) ? n : 0) * p.PrecioMensual);
+        vm.Arr = vm.Mrr * 12;
+        vm.Arpu = vm.SuscripcionesTotales > 0 ? vm.Mrr / vm.SuscripcionesTotales : 0;
+
+        // Plan más popular: por nº de suscriptores reales; si no hay, el marcado EsPopular.
+        vm.PlanPopular = vm.Planes
+            .OrderByDescending(f => f.Suscriptores)
+            .Where(f => f.Suscriptores > 0)
+            .Select(f => f.Plan.Nombre)
+            .FirstOrDefault()
+            ?? planes.FirstOrDefault(p => p.EsPopular)?.Nombre;
+
+        return View(vm);
     }
 
     [HttpGet]
@@ -198,15 +272,52 @@ public class AdminController : Controller
     // ================= PAGOS =================
 
     [HttpGet]
-    public async Task<IActionResult> Pagos()
+    public async Task<IActionResult> Pagos(PagosViewModel filtro)
     {
-        var pagos = await _db.Pagos
+        var todos = await _db.Pagos
             .Include(p => p.Usuario)
             .Include(p => p.Membresia)
-            .OrderByDescending(p => p.Fecha)
-            .Take(200)
+            .AsNoTracking()
             .ToListAsync();
-        return View(pagos);
+
+        var ahora = DateTime.UtcNow;
+
+        // --- KPIs reales (sobre TODO el histórico, no sobre el filtro de la tabla) ---
+        filtro.IngresosMes = todos
+            .Where(p => p.Estado == EstadoPago.Pagado && p.Fecha.Year == ahora.Year && p.Fecha.Month == ahora.Month)
+            .Sum(p => p.Monto);
+        filtro.TransaccionesHoy = todos.Count(p => p.Fecha.Date == ahora.Date);
+        var pagados = todos.Count(p => p.Estado == EstadoPago.Pagado);
+        var cancelados = todos.Count(p => p.Estado == EstadoPago.Cancelado);
+        var concluidos = pagados + cancelados;
+        filtro.TasaExito = concluidos == 0 ? null : (int)Math.Round(pagados * 100.0 / concluidos);
+        filtro.CobrosRechazados = cancelados;
+        filtro.UltimoCobro = todos.Where(p => p.Estado == EstadoPago.Pagado)
+            .Select(p => (DateTime?)p.Fecha).DefaultIfEmpty(null).Max();
+        filtro.Moneda = (todos.FirstOrDefault()?.Moneda ?? "usd").ToUpperInvariant();
+        filtro.StripeConfigurado = _stripe.EstaConfigurado;
+        filtro.EsModoVivo = _stripe.PublishableKey?.StartsWith("pk_live", StringComparison.OrdinalIgnoreCase) ?? false;
+        filtro.WebhookConfigurado = !string.IsNullOrWhiteSpace(_stripe.WebhookSecret);
+        filtro.Planes = todos.Where(p => p.Membresia != null)
+            .Select(p => p.Membresia!.Nombre).Distinct().OrderBy(x => x).ToList();
+
+        // --- Filtro de la tabla ---
+        IEnumerable<Pago> q = todos;
+        if (!string.IsNullOrWhiteSpace(filtro.Buscar))
+        {
+            var b = filtro.Buscar.Trim().ToLowerInvariant();
+            q = q.Where(p => (p.Usuario?.Correo ?? "").ToLowerInvariant().Contains(b)
+                || (p.Usuario?.NombreCompleto ?? "").ToLowerInvariant().Contains(b)
+                || p.StripeSessionId.ToLowerInvariant().Contains(b));
+        }
+        if (!string.IsNullOrWhiteSpace(filtro.Plan))
+            q = q.Where(p => p.Membresia != null && p.Membresia.Nombre == filtro.Plan);
+        if (!string.IsNullOrWhiteSpace(filtro.Estado) && Enum.TryParse<EstadoPago>(filtro.Estado, out var est))
+            q = q.Where(p => p.Estado == est);
+
+        filtro.Pagos = q.OrderByDescending(p => p.Fecha).Take(200).ToList();
+        filtro.TotalFiltrado = filtro.Pagos.Count;
+        return View(filtro);
     }
 
     [HttpPost]

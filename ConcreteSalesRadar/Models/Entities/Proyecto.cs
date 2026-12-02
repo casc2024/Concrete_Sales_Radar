@@ -34,6 +34,14 @@ public class Proyecto
     [StringLength(200)]
     public string? EmpresaContacto { get; set; }
 
+    /// <summary>
+    /// Contratista general (GC) o subcontratista a cargo de la obra, si la fuente lo menciona.
+    /// Distinto de <see cref="EmpresaContacto"/> (el desarrollador/dueño): este es quien ejecuta
+    /// y, por tanto, quien compra el concreto.
+    /// </summary>
+    [StringLength(200)]
+    public string? Contratista { get; set; }
+
     [StringLength(120)]
     public string? NombreContacto { get; set; }
 

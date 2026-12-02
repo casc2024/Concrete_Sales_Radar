@@ -6,14 +6,15 @@
 
 <div class="app-main">
     <div class="container-xl">
-        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <div class="rk-head">
             <div>
-                <h1 class="page-title">@L["Dash_Title"]</h1>
+                <div class="rk-kicker">🛰️ @L["Dash_Kicker"]@(string.IsNullOrWhiteSpace(Model.Zona) ? "" : " · " + Model.Zona)@(Model.Radio > 0 ? $" · {L["Dash_Radius"].Value} {Model.Radio} mi" : "")</div>
+                <h1 class="page-title rk-title">@L["Dash_Title"]</h1>
                 <p class="page-sub">@L["Dash_Sub"]</p>
             </div>
             @if (User.IsInRole("Administrador"))
             {
-                <a id="btnExportarExcel" class="btn btn-ghost" style="display:flex;align-items:center;gap:8px;white-space:nowrap"
+                <a id="btnExportarExcel" class="rk-btn rk-btn--ghost" style="display:flex;align-items:center;gap:8px;white-space:nowrap"
                    asp-action="ExportarExcel"
                    asp-route-Zona="@Model.Zona" asp-route-Tipo="@Model.Tipo"
                    asp-route-PresupuestoMin="@Model.PresupuestoMin" asp-route-Antiguedad="@Model.Antiguedad"
@@ -98,6 +99,21 @@
                 if (!link || link.classList.contains('disabled')) return;
                 e.preventDefault();
                 cargar(link.getAttribute('href'), true);
+            });
+
+            // Clic en una categoría del pipeline (o en "Ver todos"): fija la categoría en el
+            // formulario de filtros y recarga por AJAX, acotando la tabla a esa categoría.
+            resultados.addEventListener('click', function (e) {
+                var cat = e.target.closest('[data-rk-cat]');
+                if (!cat) return;
+                e.preventDefault();
+                var form = document.getElementById('filtros');
+                var campo = document.getElementById('filtroCategoria');
+                if (!form || !campo) return;
+                campo.value = cat.getAttribute('data-rk-cat') || '';
+                var params = new URLSearchParams(new FormData(form));
+                params.delete('pagina');
+                cargar(form.getAttribute('action') + '?' + params.toString(), true);
             });
 
             // Atrás/Adelante del navegador: vuelve a pedir el fragmento para esa URL.
